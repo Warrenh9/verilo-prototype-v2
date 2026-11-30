@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { CalendarClock, CheckCircle2, ClipboardCheck, FileWarning, Plus } from "lucide-react";
 import { Button, Card, DataTable, Drawer, KeyValue, Modal, PageHeader, StatTile, StatusPill, Tabs, useToast } from "../components/ui";
 import { GovExportButton } from "../components/governance";
@@ -13,6 +14,7 @@ const today = () => new Date().toLocaleDateString("en-US", { month: "short", day
 export function DecisionsPage() {
   const { decisions, addDecision, updateDecision, agents, persona, scenario: sc, workspace } = useApp();
   const toast = useToast();
+  const nav = useNavigate();
   const [tab, setTab] = useState<Tab>("all");
   const [open, setOpen] = useState<DecisionItem | null>(null);
   const [adding, setAdding] = useState(false);
@@ -28,10 +30,10 @@ export function DecisionsPage() {
         actions={<><GovExportButton /><Button variant="primary" icon={Plus} disabled={!canAct} disabledReason="Your role can view but not record decisions" onClick={() => setAdding(true)}>Record exception or risk acceptance</Button></>} />
 
       <div className="mb-6 grid grid-cols-2 gap-4 xl:grid-cols-4">
-        <StatTile label="Decisions this quarter" value={decisions.filter((d) => d.kind === "Qualification decision").length + sc.runs.length} icon={ClipboardCheck} hint="Qualifications and refreshes" />
+        <StatTile label="Decisions this quarter" value={decisions.filter((d) => d.kind === "Qualification decision").length + sc.runs.length} icon={ClipboardCheck} hint="Qualifications and refreshes" onClick={() => nav("/runs")} cta="See test history" />
         <StatTile label="Open conditions" value={openConds} icon={CalendarClock} tone={openConds ? "warning" : undefined} hint="Each has an owner and due date" onClick={() => setTab("conditions")} />
         <StatTile label="Accepted risks" value={accept} icon={FileWarning} hint="Expire automatically" onClick={() => setTab("exceptions")} />
-        <StatTile label="Overdue" value={decisions.filter((d) => d.status === "Overdue").length} icon={CheckCircle2} hint="Nothing overdue" />
+        <StatTile label="Overdue" value={decisions.filter((d) => d.status === "Overdue").length} icon={CheckCircle2} hint="Nothing overdue" onClick={() => setTab("all")} cta="See everything" />
       </div>
 
       <Tabs className="mb-4" value={tab} onChange={setTab} tabs={[

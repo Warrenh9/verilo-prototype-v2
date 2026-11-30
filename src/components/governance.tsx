@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Check, Scale, Send } from "lucide-react";
-import { Button, Card, CodeBlock, Modal, StatusPill, useToast } from "./ui";
+import { Button, Card, CodeBlock, KeyValue, Modal, StatusPill, useToast } from "./ui";
+import { decisionWord } from "../flow/outcome";
 import { useApp } from "../context/AppContext";
 import { fairnessFor, flipPct, govPlatforms, tierLabel, type Tier } from "../data/governance";
 import { scoreRun } from "../engine/scorer";
@@ -88,7 +89,22 @@ export function GovExportModal({ open, onClose }: { open: boolean; onClose: () =
           </button>
         ))}
       </div>
-      <div className="mt-4"><CodeBlock code={JSON.stringify(payload, null, 2)} caption="What gets sent" /></div>
+      <h3 className="mb-2 mt-5 text-[14px] font-semibold text-text">What gets sent</h3>
+      <div className="rounded-lg border border-border p-4">
+        <KeyValue items={[
+          { k: "AI system", v: `${agent.name} (${agent.vendor}) · register ID ${reg?.inventoryId ?? "—"}` },
+          { k: "Risk tier and owner", v: `Tier ${reg?.tier ?? 1} · ${reg?.executive ?? agent.owner}` },
+          { k: "Latest decision", v: `${decisionWord[r.decision]}: score ${r.score} (likely ${r.displayRange[0]}–${r.displayRange[1]}) for ${sc.qualificationRun.versions}` },
+          { k: "Conditions", v: r.conditions.length ? r.conditions.join(" ") : "None" },
+          { k: "Fairness", v: `${f.pairs} matched pairs tested; outcome changed in ${f.flips}` },
+          { k: "Open items", v: payload.openItems.length ? payload.openItems.map((o) => `${o.kind}, owned by ${o.owner}${o.due ? `, due ${o.due}` : ""}`).join("; ") : "None" },
+          { k: "Evidence", v: `Link to audit record ${sc.runMeta.evidencePack}, mapped to ${region.standards.slice(0, 2).map((s) => s.standard).join(" and ")}` },
+        ]} />
+      </div>
+      <details className="mt-3 text-[13px]">
+        <summary className="cursor-pointer text-text-3 hover:text-text">Technical format for your IT team</summary>
+        <div className="mt-2"><CodeBlock code={JSON.stringify(payload, null, 2)} caption="Sent over the platform's standard API" /></div>
+      </details>
     </Modal>
   );
 }

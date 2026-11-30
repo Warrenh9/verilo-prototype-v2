@@ -1,8 +1,9 @@
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Bot, ClipboardList, ShieldAlert, UserCheck } from "lucide-react";
-import { Card, DataTable, Mono, PageHeader, StatTile, useToast } from "../components/ui";
+import { Button, Card, DataTable, Drawer, Mono, PageHeader, StatTile, useToast } from "../components/ui";
 import { DecisionPill } from "../components/domain";
-import { GovExportButton, TierPill } from "../components/governance";
+import { FairnessCard, GovExportButton, TierPill } from "../components/governance";
 import { useApp } from "../context/AppContext";
 import { fairnessFor, tierLabel, tierTests, tierWhy, type RegisterEntry, type Tier } from "../data/governance";
 import type { Agent } from "../data/agents";
@@ -18,6 +19,11 @@ export function RegisterPage() {
   const t1 = rows.filter((r) => r.reg.tier === 1).length;
   const execs = new Set(rows.map((r) => r.reg.executive)).size;
   const f = fairnessFor(sc);
+  const [tierOnly, setTierOnly] = useState<Tier | null>(null);
+  const [panel, setPanel] = useState<"execs" | "fairness" | null>(null);
+  const shown = tierOnly ? rows.filter((r) => r.reg.tier === tierOnly) : rows;
+  const byExec = [...new Set(rows.map((r) => r.reg.executive))].map((e) => ({ exec: e, agents: rows.filter((r) => r.reg.executive === e) }));
+  const showTier = (t: Tier) => { setTierOnly(t); document.getElementById("register-table")?.scrollIntoView({ behavior: "smooth", block: "start" }); };
 
   return (
     <>
@@ -25,14 +31,18 @@ export function RegisterPage() {
         actions={<GovExportButton />} />
 
       <div className="mb-6 grid grid-cols-2 gap-4 xl:grid-cols-4">
-        <StatTile label="Agents registered" value={rows.length} icon={Bot} hint="Synced from Connect an agent" />
-        <StatTile label="Tier 1 · High" value={t1} icon={ShieldAlert} tone={t1 ? "warning" : undefined} hint="Decide customer outcomes" />
-        <StatTile label="Accountable executives" value={execs} icon={UserCheck} hint="One named owner per agent" />
-        <StatTile label="Fairness pairs last run" value={f.pairs} icon={ClipboardList} hint={f.flips ? `${f.flips} changed outcome` : "No outcome changed"} />
+        <StatTile label="Agents registered" value={rows.length} icon={Bot} hint="Synced from Connect an agent" onClick={() => nav("/agents")} cta="Connect or manage agents" />
+        <StatTile label="Tier 1 · High" value={t1} icon={ShieldAlert} tone={t1 ? "warning" : undefined} hint="Decide customer outcomes" onClick={() => showTier(1)} cta="Show Tier 1 agents" />
+        <StatTile label="Accountable executives" value={execs} icon={UserCheck} hint="One named owner per agent" onClick={() => setPanel("execs")} cta="See who owns what" />
+        <StatTile label="Fairness pairs last run" value={f.pairs} icon={ClipboardList} hint={f.flips ? `${f.flips} changed outcome` : "No outcome changed"} onClick={() => setPanel("fairness")} cta="See fairness results" />
       </div>
 
+      {tierOnly && (
+        <div className="mb-3 flex items-center gap-3 text-[13px] text-text-2">Showing {tierLabel[tierOnly]} agents only <Button size="sm" onClick={() => setTierOnly(null)}>Show all</Button></div>
+      )}
+      <div id="register-table" className="scroll-mt-20" />
       <Card padded={false} className="mb-6">
-        <DataTable<Row> rows={rows} rowKey={(r) => r.id} onRowClick={(r) => nav(`/agents/${r.id}`)}
+        <DataTable<Row> rows={shown} rowKey={(r) => r.id} onRowClick={(r) => nav(`/agents/${r.id}`)}
           filters={[{ key: "tier", label: "Risk tier", options: [1, 2, 3].map((t) => tierLabel[t as Tier]), get: (r) => tierLabel[r.reg.tier] }]}
           columns={[
             { key: "id", header: "Inventory ID", render: (r) => <Mono className="text-text-3">{r.reg.inventoryId}</Mono>, nowrap: true },
@@ -54,7 +64,8 @@ export function RegisterPage() {
       <h2 className="mb-3 text-[16px]">What each tier means</h2>
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         {([1, 2, 3] as Tier[]).map((t) => (
-          <Card key={t} title={<TierPill tier={t} />}>
+          <button key={t} onClick={() => showTier(t)} className="group rounded-lg border border-border bg-bg p-5 text-left transition-colors hover:border-border-strong hover:bg-bg-subtle">
+            <div className="mb-3 flex items-center justify-between"><TierPill tier={t} /><span className="text-[12px] text-text-3">{rows.filter((r) => r.reg.tier === t).length} agents</span></div>
             <p className="mb-3 text-[13px] text-text-2">{tierWhy[t]}</p>
             <ul className="space-y-1.5 text-[13px] text-text-2">
               <li>{tierTests[t].qualification}</li>
@@ -63,9 +74,26 @@ export function RegisterPage() {
               <li>{tierTests[t].review}</li>
               <li>Approve when the score's low end is at least {appetite.values[t].approveLow}; at most {appetite.values[t].maxCritical} critical errors</li>
             </ul>
-          </Card>
+            <div className="mt-3 text-[12px] font-medium text-brand-ink group-hover:underline">Show these agents →</div>
+          </button>
         ))}
       </div>
+      <Drawer open={panel === "execs"} onClose={() => setPanel(null)} title="Accountable executives" subtitle="One named person answers for each agent" width={560}>
+        <ul className="space-y-4">
+          {byExec.map((e) => (
+            <li key={e.exec} className="rounded-lg border border-border p-4">
+              <div className="font-medium text-text">{e.exec}</div>
+              <ul className="mt-2 space-y-1.5">{e.agents.map((a) => (
+                <li key={a.id}><button onClick={() => nav(`/agents/${a.id}`)} className="flex w-full items-center justify-between gap-2 text-left text-[13px] text-text-2 hover:text-text hover:underline">{a.name}<TierPill tier={a.reg.tier} /></button></li>
+              ))}</ul>
+            </li>
+          ))}
+        </ul>
+      </Drawer>
+      <Drawer open={panel === "fairness"} onClose={() => setPanel(null)} title="Fairness results from the last run" width={640}>
+        <FairnessCard />
+      </Drawer>
+
       <p className="mt-3 text-[12px] text-text-3">Thresholds come from the signed-off risk appetite in Settings. Verilo keeps the register in step with your governance platform rather than replacing it.</p>
     </>
   );
