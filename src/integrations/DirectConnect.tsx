@@ -68,20 +68,21 @@ export function DirectConnect() {
 }
 
 function useSave() {
-  const { addAgent } = useApp();
+  const { addAgent, workspace } = useApp();
+  const org = workspace.name.split(" ")[0];
   const nav = useNavigate();
   const toast = useToast();
   return (name: string, connection: string, source: AgentSource, m: { family: string; version: string }) => {
     const id = name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "new-agent";
     const agent: Agent = {
-      id, name, vendor: source === "Platform" ? "Tallowood (via agent platform)" : "Tallowood (in-house)", source, useCase: "Connected in this session",
+      id, name, vendor: source === "Platform" ? `${org} (via agent platform)` : `${org} (in-house)`, source, useCase: "Connected in this session",
       connection, connectionHealth: "Healthy", lastCall: "Just now", modelFamily: m.family as Agent["modelFamily"], pinnedVersion: m.version,
-      lastDecision: "Scheduled", nextTest: "Smoke test · on save", ruleCard: "Choose at first run", owner: "—",
+      lastDecision: "Scheduled", nextTest: "Smoke test · on save", ruleCard: "Map on the Rule cards tab", owner: "—",
       versions: [{ label: "1.0.0", model: m.family + " model", snapshot: m.version, status: "Live" }],
     };
     addAgent(agent);
     toast({ tone: "success", title: `${name} connected`, body: `${connection} · pinned ${m.version}` });
-    nav(`/agents/${id}?tab=connection`);
+    nav(`/agents/${id}?tab=setup`);
   };
 }
 

@@ -3,14 +3,15 @@ import { useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, ArrowRight, X } from "lucide-react";
 import { Button, Card, KeyValue, Mono, StatusPill, Stepper } from "../components/ui";
 import { DecisionPill } from "../components/domain";
-import { ConnectStep, flowVersions } from "./ConnectStep";
+import { ConnectStep } from "./ConnectStep";
 import { RulesStep } from "./RulesStep";
+import { ScenarioRulesStep } from "./ScenarioRulesStep";
 import { RunStep } from "./RunStep";
 import { DecisionStep } from "./DecisionStep";
 import { suites } from "../data/suite";
 import { useQualify } from "../context/QualifyContext";
-import { agents } from "../data/agents";
-import { sd } from "../lib/demoClock";
+import { useApp } from "../context/AppContext";
+import { versionsFor } from "./versions";
 
 export const flowSteps = ["connect", "rules", "run", "decision"] as const;
 const labels = ["Connect", "Rules", "Run", "Decision"];
@@ -20,8 +21,10 @@ export function QualifyFlow() {
   const nav = useNavigate();
   const q = useQualify();
   const i = Math.max(0, flowSteps.indexOf(step as (typeof flowSteps)[number]));
-  const agent = agents.find((a) => a.id === q.agentId)!;
-  const v = flowVersions[q.agentId];
+  const { scenario: sc, agents } = useApp();
+  const agent = agents.find((a) => a.id === q.agentId) ?? agents.find((a) => a.id === sc.primaryAgentId)!;
+  const v = versionsFor(sc, agent.id);
+  const claims = sc.id === "tallowood";
   const card = q.selectedCard;
   const cardSigned = card?.status === "Signed";
   const canReach = (n: number) => n <= 1 || (n === 2 && cardSigned) || (n === 3 && cardSigned && q.runState === "done");
@@ -52,7 +55,7 @@ export function QualifyFlow() {
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_320px]">
         <div className="min-w-0">
           {i === 0 && <ConnectStep />}
-          {i === 1 && <RulesStep />}
+          {i === 1 && (claims ? <RulesStep /> : <ScenarioRulesStep />)}
           {i === 2 && <RunStep />}
           {i === 3 && <DecisionStep />}
           <div className="mt-6 flex items-center justify-between border-t border-border pt-4">
@@ -65,15 +68,16 @@ export function QualifyFlow() {
             <KeyValue items={[
               { k: "Agent", v: agent.name },
               { k: "Connection", v: agent.sandbox ? <StatusPill tone="info">Sandbox</StatusPill> : <StatusPill tone="brand">Verified</StatusPill> },
+              { k: "Change", v: sc.change.trigger },
               { k: "Connection test", v: q.connectionTested ? <StatusPill tone="success">Passed</StatusPill> : <span className="text-text-3">Not run</span> },
               { k: "Current", v: <span className="block"><span className="block">{v.current.label}</span><Mono className="text-text-3">{v.current.snapshot}</Mono></span> },
               { k: "Candidate", v: <span className="block"><span className="block">{v.candidate.label}</span><Mono className="text-text-3">{v.candidate.snapshot}</Mono></span> },
-              { k: "Rule card", v: card ? (card.origin === "demo" ? "Home v3 + END-07" : "From loaded documents") : "—" },
+              { k: "Rule card", v: card ? (card.origin === "demo" ? (claims ? "Home v3 + END-07" : sc.rule.name) : "From loaded documents") : "—" },
               { k: "Signature", v: card ? <DecisionPill label={card.status} /> : "—" },
               ...(card?.hash ? [{ k: "SHA-256", v: card.hash.slice(0, 16) + "…", mono: true }] : []),
               { k: "Suite", v: i >= 2 ? (() => { const s = suites.find((x) => x.id === q.suiteId)!; return `${s.name} · ${s.cases.toLocaleString()}`; })() : <span className="text-text-3">Chosen at Run</span> },
               { k: "Run", v: q.runState === "done" ? <StatusPill tone="success">Complete</StatusPill> : q.runState === "running" ? <StatusPill tone="info" spin>Running</StatusPill> : <span className="text-text-3">Not started</span> },
-              { k: "Decide by", v: sd("16 Jan 2027") },
+              { k: "Decide by", v: sc.change.decideBy },
             ]} />
           </Card>
         </aside>

@@ -1,4 +1,4 @@
-export type WorkspaceId = "tallowood" | "cobaltline";
+export type WorkspaceId = "tallowood" | "saltbush" | "ironbark" | "wattle" | "riverbend" | "cobaltline";
 export type PersonaId = "policyOwner" | "modelRisk" | "auditor" | "vendorAdmin";
 
 export interface Persona {
@@ -11,10 +11,17 @@ export interface Persona {
   can: { sign: boolean; review: boolean; runQualification: boolean; replay: boolean; manageIntegrations: boolean; editSettings: boolean };
 }
 
-export const workspaces: Record<WorkspaceId, { id: WorkspaceId; name: string; short: string; kind: string }> = {
-  tallowood: { id: "tallowood", name: "Tallowood Mutual Insurance", short: "TMI", kind: "Insurer" },
-  cobaltline: { id: "cobaltline", name: "Cobaltline (vendor)", short: "CL", kind: "AI agent vendor" },
+export interface Workspace { id: WorkspaceId; name: string; short: string; kind: string; useCase: string }
+/** One fictional customer per use case, each a full walkthrough, plus the vendor's own workspace. */
+export const workspaces: Record<WorkspaceId, Workspace> = {
+  tallowood: { id: "tallowood", name: "Tallowood Mutual Insurance", short: "TMI", kind: "Insurer", useCase: "Insurance claims" },
+  saltbush: { id: "saltbush", name: "Saltbush Bank", short: "SB", kind: "Retail bank", useCase: "Customer service and hardship" },
+  ironbark: { id: "ironbark", name: "Ironbark Bank", short: "IB", kind: "Retail bank", useCase: "Home-loan assessment" },
+  wattle: { id: "wattle", name: "Wattle Business Bank", short: "WBB", kind: "Business bank", useCase: "KYC and onboarding" },
+  riverbend: { id: "riverbend", name: "Riverbend Mutual Bank", short: "RMB", kind: "Mutual bank", useCase: "Complaints handling" },
+  cobaltline: { id: "cobaltline", name: "Cobaltline (vendor)", short: "CL", kind: "AI agent vendor", useCase: "Vendor certification" },
 };
+export const customerWorkspaces: WorkspaceId[] = ["tallowood", "saltbush", "ironbark", "wattle", "riverbend"];
 
 export const personas: Record<PersonaId, Persona> = {
   policyOwner: {

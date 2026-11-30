@@ -32,7 +32,7 @@ function cardRows(c: RuleCard): { label: string; value: string; field?: RuleFiel
 }
 
 export function RulesStep() {
-  const { cards, selectedCard, selectCard, addCard, signCard, floodResolved, setFloodResolved } = useQualify();
+  const { cards, selectedCard, selectCard, addCard, signCard, resolved: floodResolved, setResolved: setFloodResolved } = useQualify();
   const { persona } = useApp();
   const toast = useToast();
   const [loading, setLoading] = useState(false);

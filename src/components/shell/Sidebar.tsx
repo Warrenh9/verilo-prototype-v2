@@ -1,15 +1,15 @@
 import { NavLink } from "react-router-dom";
-import { Bot, FileCheck2, Layers, FlaskConical, LayoutDashboard, Plug, ScrollText, Settings, ShieldCheck, UserCheck, type LucideIcon } from "lucide-react";
+import { Bot, BookLock, FlaskConical, LayoutDashboard, Plug, Radar, ScrollText, Settings, ShieldCheck, UserCheck, type LucideIcon } from "lucide-react";
 import { cn } from "../../lib/cn";
 
 export const navItems: { to: string; label: string; icon: LucideIcon }[] = [
   { to: "/", label: "Overview", icon: LayoutDashboard },
-  { to: "/agents", label: "Agents", icon: Bot },
-  { to: "/rule-cards", label: "Rule cards", icon: ScrollText },
-  { to: "/runs", label: "Test runs", icon: FlaskConical },
-  { to: "/reviews", label: "Reviews", icon: UserCheck },
-  { to: "/evidence", label: "Evidence", icon: FileCheck2 },
-  { to: "/use-cases", label: "Use cases", icon: Layers },
+  { to: "/agents", label: "Connect an agent", icon: Bot },
+  { to: "/rule-cards", label: "Create rule cards", icon: ScrollText },
+  { to: "/detect", label: "Detect changes", icon: Radar },
+  { to: "/runs", label: "Test an agent", icon: FlaskConical },
+  { to: "/reviews", label: "Human review", icon: UserCheck },
+  { to: "/evidence", label: "Audit log", icon: BookLock },
   { to: "/integrations", label: "Integrations", icon: Plug },
   { to: "/settings", label: "Settings", icon: Settings },
 ];

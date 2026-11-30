@@ -6,46 +6,86 @@ import { useQualify } from "../../context/QualifyContext";
 import type { WorkspaceId } from "../../data/personas";
 import { sd } from "../../lib/demoClock";
 
-interface Stop { path: string; title: string; points: string[]; workspace: WorkspaceId }
-export const STOPS: Stop[] = [
+import type { Scenario } from "../../scenarios";
+import { scoreRun } from "../../engine/scorer";
+import { decisionWord } from "../../flow/outcome";
+
+interface Stop { path: string; title: string; points: string[]; workspace?: WorkspaceId }
+const CLAIMS: Stop[] = [
   { path: "/", workspace: "tallowood", title: "The trigger", points: [
     "Tallowood relies on Cobaltline's ClaimDesk Agent to decide home claims.",
-    sd("Cobaltline is swapping the model underneath: 4.1 retires 15 Feb 2027.")+" Nobody independent checks the new one still gets it right.",
+    sd("Cobaltline is swapping the model underneath: 4.1 retires 15 Feb 2027.") + " Nobody independent checks the new one still gets it right.",
     "APRA's April 2026 letter expects continuous assurance, not point-in-time samples." ] },
+  { path: "/detect", workspace: "tallowood", title: "How it was found", points: [
+    "Nobody had to spot this. Verilo read Cobaltline's release notice and the model provider's retirement page on its own.",
+    "It ran a 50-case smoke test within the hour and opened a full qualification.",
+    "The same watch covers the policy library, instructions, tools, knowledge, memory and a nightly fingerprint test." ] },
   { path: "/qualify/connect", workspace: "tallowood", title: "1 · Connect", points: [
     "Current Model 4.1 vs candidate Model 5.0, both pinned to exact snapshots.",
-    "Connected through Cobaltline's plug-in. Test connection: post_payment is stubbed — nothing real moves." ] },
+    "Connected through Cobaltline's plug-in. Test connection: post_payment is stubbed, so nothing real moves." ] },
   { path: "/qualify/rules", workspace: "tallowood", title: "2 · Rules", points: [
     "Tallowood's own wording and Endorsement 07, drafted into a rule card. A second AI from a different provider extracted it independently.",
     "They disagree on flood. As the policy owner, click 'Flood is covered', then Sign: the card is fingerprinted and the run unlocks.",
     "Optional: Load documents. Home v3 alone flips the flood claim to a decline. Same agent answer, different signed rules." ] },
   { path: "/qualify/run", workspace: "tallowood", title: "3 · Run", points: [
-    "1,000 fresh cases, 130 critical, 18 trap types. Seed committed before generation.",
+    "1,000 fresh cases, 130 critical, 18 trap types. The test set is locked before it's made.",
     "Both versions answer the same cases. The answer key never reaches the agent.",
-    "Code checks every number; reviewer agents judge reasoning; ~US$20 of AI checking." ] },
+    "Code checks every number; reviewer agents judge reasoning; about US$20 of AI checking." ] },
   { path: "/qualify/decision", workspace: "tallowood", title: "4 · Decision", points: [
     "93, likely 92–95: approve with a condition. Claims missing a quote or proof get human checks for 60 days.",
     "'What went wrong' lists each finding with its clause and dollar impact. Model 5.0 is at least as good as 4.1, but only just.",
     "Flip 'Simulate one critical failure': one wrongful decline caps the score at 59 and rejects. The board report follows." ] },
-  { path: "/evidence", workspace: "tallowood", title: "Evidence", points: [
-    "Every step is hash-chained. Replay reproduces the identical score hash.",
-    "Tamper test: edit one entry and verification breaks from there on.",
-    "Mapped to AIUC-1, ISO/IEC 42001 and APRA CPS 230; board report in one click." ] },
-  { path: "/use-cases", workspace: "tallowood", title: "Beyond claims", points: [
-    "Same four steps for any agent whose decisions have a right answer in your policies.",
-    "Customer service hardship, home-loan serviceability, KYC and PEP checks, complaints timeframes: one signed rule and one finding each.",
-    "Claims is built; the next build follows the first design partner's live agent." ] },
+  { path: "/evidence", workspace: "tallowood", title: "Audit log", points: [
+    "Every step is a page in a sealed logbook, in plain English: who, what, when.",
+    "Each page's seal includes the page before, so 'Try changing a page' breaks everything after it.",
+    "'Re-check this record' recalculates the identical score. Mapped to AIUC-1, ISO/IEC 42001 and APRA CPS 230." ] },
   { path: "/integrations", workspace: "cobaltline", title: "The vendor's side", points: [
     "Cobaltline installs the plug-in once and gates every release.",
-    "Certifies on Verilo's locked suite — can't see tests or answers. Disputes go to a reviewer customers accept.",
+    "Certifies on Verilo's locked suite and can't see tests or answers. Disputes go to a reviewer customers accept.",
     "Certify, then share the link and badge." ] },
   { path: "/agents/claimdesk", workspace: "tallowood", title: "Back at Tallowood", points: [
     "ClaimDesk shows Vendor-certified on Model 5.0, linked to the certificate.",
-    "Tallowood still qualifies it on its own signed rules — both ways in, one harness." ] },
+    "Tallowood still qualifies it on its own signed rules: both ways in, one harness.",
+    "Switch workspace (top left) for the same walkthrough in customer service, lending, KYC and complaints." ] },
 ];
 
+/** The same seven stops for every other use case, written from the workspace's own data. */
+function stopsFor(sc: Scenario, name: string): Stop[] {
+  const agent = sc.agents.find((a) => a.id === sc.primaryAgentId)!;
+  const r = scoreRun(sc.run);
+  const x = sc.rule.crossCheck;
+  const found = sc.detected.find((d) => d.status === "Action needed");
+  return [
+    { path: "/", title: "The trigger", points: [`${name} relies on ${agent.name} for ${agent.useCase.toLowerCase()}.`, sc.change.summary] },
+    { path: "/detect", title: "How it was found", points: [
+      found ? `${found.what}: found automatically by ${sc.detectSources.find((s) => s.id === found.sourceId)?.name ?? "Verilo"}.` : "Verilo found the change on its own.",
+      found?.automatic ?? "It recorded the change and queued tests.",
+      `${sc.detectSources.length} sources are watched: model and vendor notices, the policy library, instructions, tools, knowledge, memory, and a nightly fingerprint test.` ] },
+    { path: "/qualify/connect", title: "1 · Connect", points: [
+      `${sc.change.current.label} vs ${sc.change.candidate.label}, both pinned.`,
+      ...sc.change.whatChanged.filter((w) => !/unchanged/i.test(w.after)).map((w) => `${w.area}: ${w.before} → ${w.after}.`),
+      "The agent's setup (instructions, tools, knowledge, memory) is captured, and real actions are blocked." ] },
+    { path: "/qualify/rules", title: "2 · Rules", points: [
+      `${sc.rule.name}, drafted from ${sc.rule.docs.length} policy documents.`,
+      ...(x ? [`The two extractors disagree on "${x.field}". As the policy owner, click "${x.right}", then Sign.`] : ["Sign the card: it is fingerprinted and the run unlocks."]) ] },
+    { path: "/qualify/run", title: "3 · Run", points: [
+      `1,000 fresh cases, ${sc.suiteNote.critical} critical, ${sc.trapTypes.length} trap types. The answer key never reaches the agent.`,
+      `Code checks every number and rule; reviewer agents judge reasoning; about US$${Math.round(Number(sc.runMeta.costUsd))} of AI checking.` ] },
+    { path: "/qualify/decision", title: "4 · Decision", points: [
+      `${decisionWord[r.decision]}: score ${r.score}.`, ...sc.meaning.slice(0, 2),
+      ...(sc.simulate ? ["Flip 'Simulate one critical failure' to see one critical error cap the score and reject."] : []) ] },
+    { path: "/evidence", title: "Audit log", points: ["Every step is a page in a sealed logbook an auditor can read.", "'Try changing a page' shows tampering is caught; 'Re-check this record' recalculates the same score."] },
+  ];
+}
+
+export function useStops(): Stop[] {
+  const { scenario: sc, workspace } = useApp();
+  return workspace.id === "tallowood" || workspace.id === "cobaltline" ? CLAIMS : stopsFor(sc, workspace.name);
+}
+
 export function PresenterGuide() {
-  const { presenter, setWorkspace } = useApp();
+  const { presenter, setWorkspace, scenario: sc, workspace } = useApp();
+  const STOPS = useStops();
   const q = useQualify();
   const { pathname } = useLocation();
   const nav = useNavigate();
@@ -58,11 +98,11 @@ export function PresenterGuide() {
     if (!s) return;
     // Jumping past Rules: resolve and sign the demo card so the flow doesn't bounce back.
     if ((s.path === "/qualify/run" || s.path === "/qualify/decision") && q.selectedCard && q.selectedCard.status !== "Signed") {
-      q.setFloodResolved(true);
-      await q.signCard(q.selectedCard.card.id, "Head of Home Claims, Tallowood Mutual");
+      q.setResolved(true);
+      await q.signCard(q.selectedCard.card.id, sc.people.policyOwner.title);
     }
     if (s.path === "/qualify/decision" && q.runState !== "done") q.setRunState("done");
-    setWorkspace(s.workspace);
+    if (s.workspace && s.workspace !== workspace.id) setWorkspace(s.workspace);
     nav(s.path === "/agents/claimdesk" ? "/agents/claimdesk?tab=certification" : s.path);
   };
 

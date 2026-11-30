@@ -1,4 +1,5 @@
 import type { Family } from "../engine/panel";
+import type { AgentProfile } from "../scenarios/types";
 import { sd } from "../lib/demoClock";
 
 export type AgentSource = "Vendor-certified" | "In-house" | "Platform" | "Sandbox";
@@ -24,6 +25,10 @@ export interface Agent {
   versions: AgentVersion[];
   certification?: { status: string; version: string; validTo: string; link: string };
   sandbox?: boolean;
+  /** Workspace the agent belongs to (agents added in the session). */
+  workspace?: string;
+  /** What shapes the agent's behaviour: instructions, tools, knowledge, memory, model settings. */
+  profile?: AgentProfile;
 }
 
 export const agents: Agent[] = [

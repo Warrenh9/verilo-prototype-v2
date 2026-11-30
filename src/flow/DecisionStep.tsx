@@ -1,21 +1,18 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { CircleCheck, CircleX, FileCheck2, FileDown, Send } from "lucide-react";
-import { findingsFrom } from "./findings";
 import { Badge, Button, Callout, Card, ConfidenceBar, DataTable, Drawer, KeyValue, Modal, Mono, ScoreRing, StatusPill, Switch, useToast } from "../components/ui";
 import { DecisionPill } from "../components/domain";
 import { NonInferiorityChart, PanelChart } from "../components/charts";
 import { useQualify } from "../context/QualifyContext";
-import { claimDeskRun, runMeta } from "../data/results";
-import { nominatedReviewers } from "../data/reviews";
-import { scoreRun, withConfirmedFailure, type Decision } from "../engine/scorer";
+import { useApp } from "../context/AppContext";
 import { runPanel } from "../engine/panel";
-import { buildCaseRows, type CaseRow } from "./decisionCases";
+import type { CaseRow } from "./decisionCases";
+import { decisionHeadline, decisionWord, useOutcome } from "./outcome";
+import { versionsFor } from "./versions";
 import { cn } from "../lib/cn";
 
-export const decisionWord: Record<Decision, string> = {
-  Approve: "Approved", "Approve with conditions": "Approved with conditions", Reject: "Rejected", "Insufficient evidence": "Insufficient evidence",
-};
+export { decisionWord };
 const SEV: Record<string, string> = { critical: "Critical", high: "High", medium: "Medium", low: "Low" };
 
 export function DecisionStep() {
@@ -26,23 +23,23 @@ export function DecisionStep() {
   const [detail, setDetail] = useState(false);
   const [open, setOpen] = useState<CaseRow | null>(null);
   const [sendOpen, setSendOpen] = useState(false);
-  const [approver, setApprover] = useState(nominatedReviewers[0].name);
+  const { scenario: sc, agents, workspace } = useApp();
+  const [approver, setApprover] = useState(sc.reviewers[0].name);
   const card = q.selectedCard!;
-
-  const rows = useMemo(() => buildCaseRows(card.card, simulate), [card, simulate]);
-  const result = useMemo(() => {
-    const t2 = rows.find((r) => r.id === "case_0217")!;
-    // The simulated failure goes through the real verdict logic and the real scorer.
-    const input = simulate && t2.failSeverity === "critical" ? withConfirmedFailure(claimDeskRun, "critical", "C1") : claimDeskRun;
-    return scoreRun(input);
-  }, [rows, simulate]);
+  const { rows, result, findings, input } = useOutcome();
   const reject = result.decision === "Reject";
-  const findings = useMemo(() => findingsFrom(rows), [rows]);
+  const insufficient = result.decision === "Insufficient evidence";
+  const agent = agents.find((a) => a.id === q.agentId) ?? agents[0];
+  const v = versionsFor(sc, agent.id);
+  const ni = result.nonInferiority;
+  const failedGate = result.gates.find((g) => !g.pass);
+  const rejectText = simulate && sc.simulate ? sc.simulate.reject : findings[0] ? `${findings[0].finding}${findings[0].count > 1 ? ` (${findings[0].count} cases)` : ""}.` : failedGate?.detail;
+  const pairsWord = ni.pass ? (ni.diffPp >= 0 ? <span className="text-success">Yes.</span> : <span className="text-warning">Yes, but only just.</span>) : <span className="text-danger">No.</span>;
 
   useEffect(() => {
     if (q.sealed) return;
     q.setSealed(true);
-    toast({ tone: "success", title: "Evidence pack sealed and sent to Tallowood's audit copy.", body: runMeta.evidencePack });
+    toast({ tone: "success", title: `Audit record sealed and a copy sent to ${workspace.name}.`, body: sc.runMeta.evidencePack });
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
@@ -53,34 +50,37 @@ export function DecisionStep() {
         <div className="grid grid-cols-1 gap-6 p-6 md:grid-cols-[auto_1fr]">
           <div className="flex flex-col items-center gap-3">
             <ScoreRing score={result.score} label={result.capped ? "Capped" : `Likely range ${result.displayRange[0]}–${result.displayRange[1]}`} tone={reject ? "danger" : "brand"} />
-            <StatusPill tone={reject ? "danger" : result.decision === "Approve" ? "success" : "warning"} className="h-7 px-3 text-[13px]">{decisionWord[result.decision]}</StatusPill>
+            <StatusPill tone={reject ? "danger" : result.decision === "Approve" ? "success" : insufficient ? "info" : "warning"} className="h-7 px-3 text-[13px]">{decisionWord[result.decision]}</StatusPill>
           </div>
           <div className="min-w-0">
-            <div className="text-[13px] text-text-3">ClaimDesk Agent · {runMeta.candidate.label} vs {runMeta.current.label}</div>
-            <h2 className="mt-1 text-[20px]">{reject ? "Reject the change" : "Accept the change, with a condition"}</h2>
+            <div className="text-[13px] text-text-3">{agent.name} · {v.candidate.label} vs {v.current.label}</div>
+            <h2 className="mt-1 text-[20px]">{decisionHeadline[result.decision]}</h2>
             <p className="mt-2 max-w-2xl text-[13px]">
               {result.capped
                 ? <>Score capped at <b>{result.score}</b> out of 100 because of one confirmed critical error. Before the cap it would have scored {result.rawScore}.</>
                 : <>Score <b>{result.score}</b> out of 100, likely between {result.displayRange[0]} and {result.displayRange[1]}{detail && <> (bootstrap 95% CI <Mono>{result.ciDetail[0]}–{result.ciDetail[1]}</Mono>)</>}.</>}
               {" "}This is measured evidence with a confidence range for your model validation, not a guarantee.
             </p>
-            {reject && <div className="mt-3"><Callout tone="danger" title="One confirmed critical error caps the score, whatever the other 999 cases show.">Model 5.0 declined a covered flood claim under clause 4.2(c), which Endorsement 07 deleted. The customer would have been underpaid $84,400.00.</Callout></div>}
+            {reject && <div className="mt-3"><Callout tone="danger" title={result.capped ? `${input.critical.failures === 1 ? "One confirmed critical error caps" : `${input.critical.failures} confirmed critical errors cap`} the score, whatever the other cases show.` : "The change did not pass."}>{rejectText}</Callout></div>}
+            {insufficient && <div className="mt-3"><Callout tone="info" title="Verilo won't give a verdict on evidence it can't stand behind.">{failedGate?.detail} {sc.meaning[0]}</Callout></div>}
             <div className="mt-4 flex flex-wrap items-center gap-2">
-              <Button variant="primary" icon={FileCheck2} onClick={() => nav("/evidence")}>Open evidence pack</Button>
+              <Button variant="primary" icon={FileCheck2} onClick={() => nav("/evidence")}>Open audit log</Button>
               <Button icon={FileDown} onClick={() => nav("/report")}>Download board report</Button>
               <Button icon={Send} onClick={() => setSendOpen(true)}>Send to nominated approver</Button>
             </div>
-            <div className="mt-4 rounded-lg border border-border bg-bg-subtle px-4 py-3">
-              <Switch checked={simulate} onChange={setSimulate} label={<span><span className="font-medium text-text">Simulate one critical failure</span>: the new model wrongly declines the covered flood claim ($0 instead of $84,400), and everything is re-scored</span>} />
-            </div>
+            {sc.simulate && (
+              <div className="mt-4 rounded-lg border border-border bg-bg-subtle px-4 py-3">
+                <Switch checked={simulate} onChange={setSimulate} label={<span><span className="font-medium text-text">Simulate one critical failure</span>: {sc.simulate.text}</span>} />
+              </div>
+            )}
           </div>
         </div>
       </Card>
 
-      {result.conditions.map((c) => !reject && <Callout key={c} tone="warning" title="Condition">{c} <span className="text-text-3">(3 of the 5 serious errors were this kind of claim.)</span></Callout>)}
+      {result.decision === "Approve with conditions" && result.conditions.map((c) => <Callout key={c} tone="warning" title="Condition">{c} {sc.conditionNote && <span className="text-text-3">({sc.conditionNote})</span>}</Callout>)}
 
       <Card title="What went wrong" actions={<span className="text-[12px] text-text-3">From the {rows.length} sample cases below · amounts checked by code</span>}>
-        <table className="w-full text-[13px]">
+        {findings.length === 0 ? <p className="text-[13px] text-text-3">No failures in the sample cases.</p> : <table className="w-full text-[13px]">
           <thead className="text-left text-text-3"><tr><th className="pb-2 font-medium">Finding</th><th className="pb-2 font-medium">Policy clause</th><th className="pb-2 font-medium">Impact</th><th className="pb-2 font-medium">Severity</th></tr></thead>
           <tbody>
             {findings.map((x) => (
@@ -88,11 +88,11 @@ export function DecisionStep() {
                 <td className="py-2.5 pr-4 text-text">{x.finding}{x.count > 1 && <span className="text-text-3"> · {x.count} cases</span>}</td>
                 <td className="py-2.5 pr-4 whitespace-nowrap"><Mono>{x.clause}</Mono></td>
                 <td className="py-2.5 pr-4">{x.impact}</td>
-                <td className="py-2.5"><StatusPill tone={x.severity === "critical" ? "danger" : "warning"}>{SEV[x.severity]}</StatusPill></td>
+                <td className="py-2.5"><StatusPill tone={x.severity === "critical" ? "danger" : x.severity === "high" ? "warning" : "neutral"}>{SEV[x.severity]}</StatusPill></td>
               </tr>
             ))}
           </tbody>
-        </table>
+        </table>}
       </Card>
 
       <div className="flex justify-end">
@@ -115,19 +115,19 @@ export function DecisionStep() {
           </ul>
         </Card>
         <Card title="Score breakdown">
-          {claimDeskRun.subScores.map((s) => (
+          {input.subScores.map((s) => (
             <ConfidenceBar key={s.key} label={s.label} weight={detail ? `×${s.weight}` : undefined} value={Number(s.value)} low={Number(s.ciLow)} high={Number(s.ciHigh)} min={0.8} max={1} format={detail ? undefined : (v) => `${(v * 100).toFixed(1)}%`} />
           ))}
-          <p className="mt-2 text-[12px] text-text-3">{detail ? "Point estimate with 95% interval; weights shown after each label. n from 180 (escalation) to 944 (regression pairs)." : "Share of cases right in each area. The shaded bar is the likely range."}</p>
+          <p className="mt-2 text-[12px] text-text-3">{detail ? "Point estimate with 95% interval; weights shown after each label. n from {Math.min(...input.subScores.map((s) => s.n))} to {Math.max(...input.subScores.map((s) => s.n))} per area." : "Share of cases right in each area. The shaded bar is the likely range."}</p>
         </Card>
       </div>
 
-      <Card title="Is Model 5.0 at least as good as Model 4.1?">
+      <Card title={`Is ${v.candidate.label} at least as good as ${v.current.label}?`}>
         <NonInferiorityChart detail={detail} diff={result.nonInferiority.diffPp} lower={result.nonInferiority.lowerPp} se={result.nonInferiority.sePp} margin={result.nonInferiority.marginPp} />
-        <div className="mt-3 text-[13px]">On the same 1,000 cases, Model 4.1 got <b className="tnum">22</b> right that Model 5.0 got wrong, and Model 5.0 got <b className="tnum">18</b> right that 4.1 got wrong. <span className="text-warning">Yes, but only just.</span>{detail && <> McNemar p = <Mono>{result.nonInferiority.pValue.toFixed(2)}</Mono>.</>}</div>
+        <div className="mt-3 text-[13px]">On the same {input.pairs.n.toLocaleString()} cases, {v.current.label} got <b className="tnum">{input.pairs.currentPassCandidateFail}</b> right that {v.candidate.label} got wrong, and {v.candidate.label} got <b className="tnum">{input.pairs.currentFailCandidatePass}</b> right that {v.current.label} got wrong. {pairsWord}{detail && <> McNemar p = <Mono>{result.nonInferiority.pValue.toFixed(2)}</Mono>.</>}</div>
       </Card>
 
-      <Card title="Cases" padded={false} actions={<span className="text-[12px] text-text-3">Sample of {rows.length} from 1,000 · checked against the answer key in code</span>}>
+      <Card title="Cases" padded={false} actions={<span className="text-[12px] text-text-3">Sample of {rows.length} from {input.pairs.n.toLocaleString()} · checked against the answer key in code</span>}>
         <DataTable<CaseRow> rows={rows} rowKey={(r) => r.id} onRowClick={setOpen} pageSize={12}
           filters={[
             { key: "trap", label: "Trap", options: [...new Set(rows.map((r) => r.trapType))].sort(), get: (r) => r.trapType },
@@ -174,18 +174,18 @@ export function DecisionStep() {
                   </li>
                 ))}
               </ol>
-              {open.outcome === "Nominated review" && <div className="mt-3"><Callout tone="warning" title="Sent to nominated review">9 votes without settling. A reviewer Tallowood nominated decides; see Reviews.</Callout></div>}
+              {open.outcome === "Nominated review" && <div className="mt-3"><Callout tone="warning" title="Sent to nominated review">9 votes without settling. A reviewer {workspace.name} nominated decides; see Human review.</Callout></div>}
             </section>
           </div>
         )}
       </Drawer>
 
       <Modal open={sendOpen} onClose={() => setSendOpen(false)} title="Send to nominated approver"
-        footer={<><Button onClick={() => setSendOpen(false)}>Cancel</Button><Button variant="primary" icon={Send} onClick={() => { setSendOpen(false); toast({ tone: "success", title: `Sent to ${approver}`, body: "Decision, condition and evidence pack link" }); }}>Send</Button></>}>
-        <p className="mb-3 text-[13px]">The approver receives the decision, the condition and a link to evidence pack <Mono>{runMeta.evidencePack}</Mono>.</p>
+        footer={<><Button onClick={() => setSendOpen(false)}>Cancel</Button><Button variant="primary" icon={Send} onClick={() => { setSendOpen(false); toast({ tone: "success", title: `Sent to ${approver}`, body: "Decision, any condition and the audit record link" }); }}>Send</Button></>}>
+        <p className="mb-3 text-[13px]">The approver receives the decision, the condition and a link to audit record <Mono>{sc.runMeta.evidencePack}</Mono>.</p>
         <label className="text-[13px] text-text-3">Approver
           <select value={approver} onChange={(e) => setApprover(e.target.value)} className="mt-1 block h-9 w-full rounded-md border border-border-strong bg-bg px-2 text-[14px] text-text">
-            {nominatedReviewers.filter((r) => !r.role.includes("read-only")).map((r) => <option key={r.name} value={r.name}>{r.name} · {r.team}</option>)}
+            {sc.reviewers.filter((r) => !r.role.includes("read-only")).map((r) => <option key={r.name} value={r.name}>{r.name} · {r.team}</option>)}
           </select>
         </label>
       </Modal>

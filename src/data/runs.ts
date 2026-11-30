@@ -1,6 +1,6 @@
 import { sd } from "../lib/demoClock";
 export type RunType = "Full qualification" | "Monthly refresh" | "Weekly health check" | "Smoke test";
-export type Trigger = "Model change" | "Vendor release" | "Prompt change" | "Rule change" | "Schedule";
+export type Trigger = "Model change" | "Vendor release" | "Prompt change" | "Rule change" | "Schedule" | "Manual";
 export const RUN_CASES: Record<RunType, number> = { "Full qualification": 1000, "Monthly refresh": 300, "Weekly health check": 100, "Smoke test": 50 };
 
 export interface Run {

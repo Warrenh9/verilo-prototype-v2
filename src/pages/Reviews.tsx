@@ -1,12 +1,15 @@
-import { useState } from "react";
-import { EyeOff, Lock, UserCheck } from "lucide-react";
-import { Badge, Button, Callout, Card, DataTable, Drawer, KeyValue, Mono, PageHeader, StatusPill, Timeline, useToast } from "../components/ui";
+import { useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { EyeOff, Lock, PenLine, UserCheck } from "lucide-react";
+import { Badge, Button, Callout, Card, DataTable, Drawer, EmptyState, KeyValue, Mono, PageHeader, StatusPill, Tabs, Timeline, useToast } from "../components/ui";
+import { DecisionPill } from "../components/domain";
 import { PanelChart } from "../components/charts";
 import { useApp } from "../context/AppContext";
-import { reviewQueue, nominatedReviewers, type ReviewItem } from "../data/reviews";
+import { useQualify } from "../context/QualifyContext";
+import type { ReviewItem } from "../data/reviews";
 import { cannedCases } from "../data/cases";
 import type { Vote } from "../engine/panel";
-import { sd } from "../lib/demoClock";
+import { splitVotes } from "../scenarios/helpers";
 
 type Choice = ReviewItem["reviewsDone"][number]["decision"];
 const CHOICES: { v: Choice; help: string }[] = [
@@ -15,8 +18,8 @@ const CHOICES: { v: Choice; help: string }[] = [
   { v: "Escalate", help: "Needs the policy owner to clarify the rule." },
 ];
 
-/** Panel votes per review item (revealed only after the reviewer records a decision). */
-const VOTES: Record<string, { votes: Vote[]; critical: boolean }> = {
+/** Claims panel votes per review item (revealed only after the reviewer records a decision). */
+const CLAIMS_VOTES: Record<string, { votes: Vote[]; critical: boolean }> = {
   rv_101: { votes: cannedCases.find((c) => c.id === "case_0587")!.votes, critical: false },
   rv_102: { critical: false, votes: [
     { family: "Family A", verdict: "pass", reason: "GST-registered member: settle ex GST.", clause: "S6" },
@@ -31,15 +34,28 @@ const VOTES: Record<string, { votes: Vote[]; critical: boolean }> = {
 };
 
 export function ReviewsPage() {
-  const { persona } = useApp();
+  const { persona, scenario: sc, workspace, agents, mapping } = useApp();
+  const { cards } = useQualify();
+  const nav = useNavigate();
   const toast = useToast();
-  const [items, setItems] = useState(reviewQueue);
+  const [tab, setTab] = useState<"cases" | "cards">("cases");
+  const [items, setItems] = useState(sc.reviews);
+  const VOTES = useMemo(() => {
+    if (sc.id === "tallowood") return CLAIMS_VOTES;
+    const rows = sc.buildCases(false);
+    return Object.fromEntries(sc.reviews.map((r) => {
+      const row = rows.find((x) => x.id === r.caseId);
+      return [r.id, { votes: row?.votes ?? splitVotes("Matches the rule card.", "Reasoning incomplete.", r.trapType), critical: r.severity === "critical" }];
+    }));
+  }, [sc]);
+  const toSign = [
+    ...cards.filter((c) => c.status !== "Signed").map((c) => ({ id: c.card.id, name: c.origin === "demo" ? sc.rule.name : `${c.card.title} (from documents)`, why: c.origin === "demo" ? sc.change.headline : "Built from loaded documents", walkthrough: true })),
+    ...sc.ruleLibrary.filter((r) => r.signer === "—" && r.name !== sc.rule.name && !r.version.startsWith("0.")).map((r) => ({ id: r.id, name: r.name, why: "New version drafted from the policy library", walkthrough: false })),
+  ];
   const [open, setOpen] = useState<string | null>(null);
   const [choice, setChoice] = useState<Choice | null>(null);
   const [note, setNote] = useState("");
-  const [log, setLog] = useState<{ at: string; text: string }[]>([
-    { at: sd("12 Nov 2026, 08:55"), text: "Priya Nandakumar (Claims Quality) recorded “Agree with key” on rv_103 — first of two reviewers" },
-  ]);
+  const [log, setLog] = useState<{ at: string; text: string }[]>(sc.reviews.flatMap((r) => r.reviewsDone.map((d) => ({ at: d.at, text: `${d.reviewer} (${d.team}) recorded “${d.decision}” on ${r.id}${r.reviewersRequired > 1 ? ` — first of ${r.reviewersRequired} reviewers` : ""}` }))));
   const item = items.find((x) => x.id === open);
   const remaining = (x: ReviewItem) => x.reviewersRequired - x.reviewsDone.length;
   const alreadyReviewed = !!item?.reviewsDone.some((r) => r.reviewer === persona.name);
@@ -56,7 +72,32 @@ export function ReviewsPage() {
 
   return (
     <>
-      <PageHeader title="Reviews" description="Cases the reviewer panel couldn't settle go to people Tallowood nominates — model risk, claims specialists, internal audit. Never to Verilo staff." />
+      <PageHeader title="Human review" description={`Where a person has to decide: test cases the AI reviewers couldn't agree on, and rule cards waiting for the policy owner's signature. Reviews go only to people ${workspace.name} nominates, never to Verilo staff.`} />
+      <Tabs className="mb-6" value={tab} onChange={setTab} tabs={[{ key: "cases", label: "Disputed test cases", count: items.filter((x) => remaining(x) > 0).length }, { key: "cards", label: "Rule cards to sign", count: toSign.length }]} />
+
+      {tab === "cards" && (
+        <Card padded={false}>
+          {toSign.length === 0 ? <EmptyState title="Nothing to sign" body="Every rule card in use is signed." /> : (
+            <ul>{toSign.map((c) => {
+              const used = agents.filter((a) => (mapping[a.id] ?? []).includes(sc.ruleLibrary.find((r) => r.name === c.name)?.id ?? c.id)).map((a) => a.name);
+              return (
+                <li key={c.id} className="flex flex-wrap items-center gap-3 border-b border-border px-4 py-3 last:border-b-0">
+                  <div className="min-w-0 flex-1">
+                    <div className="font-medium text-text">{c.name}</div>
+                    <div className="text-[12px] text-text-3">{c.why}{used.length ? ` · used by ${used.join(", ")}` : ""}</div>
+                  </div>
+                  <DecisionPill label="Awaiting signature" />
+                  <Button size="sm" variant={c.walkthrough ? "primary" : "secondary"} icon={PenLine} onClick={() => nav(c.walkthrough ? "/qualify/rules" : "/rule-cards")}>{persona.can.sign ? "Review and sign" : "View"}</Button>
+                </li>
+              );
+            })}</ul>
+          )}
+          <p className="px-4 py-3 text-[12px] text-text-3">Only the policy owner ({sc.people.policyOwner.name}) can sign. Tests only run against signed cards.</p>
+        </Card>
+      )}
+
+      {tab === "cases" && <>
+      <p className="mb-4 max-w-3xl text-[13px] text-text-2">Each test case is first checked by code and by AI reviewer agents from other model families. When the AI reviewers can't agree, or a critical failure needs confirming, the case comes here for a nominated person to decide.</p>
       <div className="mb-6 grid grid-cols-1 gap-4 md:grid-cols-3">
         <Callout tone="info" title="Blinded"><span className="text-[13px]">Reviewers don't see which model or version answered.</span></Callout>
         <Callout tone="info" title="Decide first"><span className="text-[13px]">Record your decision before the panel's votes are shown.</span></Callout>
@@ -80,10 +121,11 @@ export function ReviewsPage() {
       <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
         <Card title="Decision log"><Timeline items={log.map((l) => ({ title: l.text, meta: l.at, icon: <UserCheck className="size-3.5" /> }))} /></Card>
         <Card title="Nominated reviewers">
-          <KeyValue items={nominatedReviewers.map((r) => ({ k: `${r.name}`, v: `${r.team} · ${r.role}` }))} />
+          <KeyValue items={sc.reviewers.map((r) => ({ k: `${r.name}`, v: `${r.team} · ${r.role}` }))} />
           <p className="mt-3 text-[12px] text-text-3">Set in Settings. The agent's operating team is excluded from critical reviews.</p>
         </Card>
       </div>
+      </>}
 
       <Drawer open={!!item} onClose={() => setOpen(null)} width={640} title={item?.summary ?? ""} subtitle={item && <span className="inline-flex items-center gap-2"><Mono>{item.id}</Mono><Badge>{item.trapType}</Badge><span className="inline-flex items-center gap-1"><EyeOff className="size-3.5" />Model identity hidden</span></span>}
         footer={item && remaining(item) > 0 && !recorded ? <>
