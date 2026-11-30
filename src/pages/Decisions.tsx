@@ -7,18 +7,19 @@ import { useApp } from "../context/AppContext";
 import type { DecisionItem, DecisionKind, DecisionStatus } from "../data/governance";
 import { sd } from "../lib/demoClock";
 
-type Tab = "all" | "conditions" | "exceptions";
+type Tab = "all" | "gonogo" | "conditions" | "exceptions";
+const isGo = (d: DecisionItem) => d.kind === "Qualification decision" || d.kind === "Routine test";
 const tone = (s: DecisionStatus) => (s === "Open" || s === "Active" ? "warning" : s === "Overdue" || s === "Expired" ? "danger" : s === "Met" ? "success" : "neutral");
 const today = () => new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 
 export function DecisionsPage() {
-  const { decisions, addDecision, updateDecision, agents, persona, scenario: sc, workspace } = useApp();
+  const { decisions, addDecision, updateDecision, agents, persona, workspace } = useApp();
   const toast = useToast();
   const nav = useNavigate();
   const [tab, setTab] = useState<Tab>("all");
   const [open, setOpen] = useState<DecisionItem | null>(null);
   const [adding, setAdding] = useState(false);
-  const rows = decisions.filter((d) => tab === "all" || (tab === "conditions" ? d.kind === "Condition" : d.kind === "Exception" || d.kind === "Risk acceptance"));
+  const rows = decisions.filter((d) => tab === "all" ? true : tab === "gonogo" ? isGo(d) : tab === "conditions" ? d.kind === "Condition" : d.kind === "Exception" || d.kind === "Risk acceptance");
   const openConds = decisions.filter((d) => d.kind === "Condition" && d.status === "Open").length;
   const accept = decisions.filter((d) => d.kind === "Risk acceptance" && d.status === "Active").length;
   const canAct = persona.can.sign || persona.can.review;
@@ -30,14 +31,15 @@ export function DecisionsPage() {
         actions={<><GovExportButton /><Button variant="primary" icon={Plus} disabled={!canAct} disabledReason="Your role can view but not record decisions" onClick={() => setAdding(true)}>Record exception or risk acceptance</Button></>} />
 
       <div className="mb-6 grid grid-cols-2 gap-4 xl:grid-cols-4">
-        <StatTile label="Decisions this quarter" value={decisions.filter((d) => d.kind === "Qualification decision").length + sc.runs.length} icon={ClipboardCheck} hint="Qualifications and refreshes" onClick={() => nav("/runs")} cta="See test history" />
+        <StatTile label="Go / no-go decisions this quarter" value={decisions.filter(isGo).length} icon={ClipboardCheck} hint="Every test ends in one" onClick={() => setTab("gonogo")} cta="See the decisions" />
         <StatTile label="Open conditions" value={openConds} icon={CalendarClock} tone={openConds ? "warning" : undefined} hint="Each has an owner and due date" onClick={() => setTab("conditions")} />
         <StatTile label="Accepted risks" value={accept} icon={FileWarning} hint="Expire automatically" onClick={() => setTab("exceptions")} />
-        <StatTile label="Overdue" value={decisions.filter((d) => d.status === "Overdue").length} icon={CheckCircle2} hint="Nothing overdue" onClick={() => setTab("all")} cta="See everything" />
+        <StatTile label="Overdue" value={decisions.filter((d) => d.status === "Overdue").length} icon={CheckCircle2} hint="Nothing overdue" onClick={() => setTab("conditions")} cta="See conditions" />
       </div>
 
       <Tabs className="mb-4" value={tab} onChange={setTab} tabs={[
         { key: "all", label: "All", count: decisions.length },
+        { key: "gonogo", label: "Go / no-go decisions", count: decisions.filter(isGo).length },
         { key: "conditions", label: "Conditions", count: decisions.filter((d) => d.kind === "Condition").length },
         { key: "exceptions", label: "Exceptions and risk acceptances", count: decisions.filter((d) => d.kind === "Exception" || d.kind === "Risk acceptance").length },
       ]} />
@@ -66,6 +68,7 @@ export function DecisionsPage() {
               ...(cur.evidence ? [{ k: "Audit record", v: cur.evidence, mono: true }] : []),
             ]} />
             <div className="flex flex-wrap gap-2">
+              {isGo(cur) && <Button onClick={() => nav(cur.kind === "Routine test" ? "/runs" : "/evidence")}>{cur.kind === "Routine test" ? "Open in test history" : "Open audit log"}</Button>}
               {cur.kind === "Condition" && cur.status === "Open" && <Button variant="primary" disabled={!canAct} disabledReason="Your role can't close conditions"
                 onClick={() => { updateDecision(cur.id, { status: "Met" }); toast({ tone: "success", title: "Condition marked met", body: "Logged in Activity with your name and the time." }); }}>Mark condition met</Button>}
               {cur.kind === "Risk acceptance" && cur.status === "Active" && <Button disabled={!canAct} disabledReason="Your role can't revoke risk acceptances"

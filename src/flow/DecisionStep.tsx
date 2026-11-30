@@ -11,7 +11,8 @@ import type { CaseRow } from "./decisionCases";
 import { decisionHeadline, decisionWord, useOutcome } from "./outcome";
 import { versionsFor } from "./versions";
 import { cn } from "../lib/cn";
-import { FairnessCard, GovExportButton } from "../components/governance";
+import { FairnessCard, FixSuggestion, GovExportButton } from "../components/governance";
+import { fixFor } from "../data/governance";
 import { tierLabel } from "../data/governance";
 
 export { decisionWord };
@@ -98,6 +99,13 @@ export function DecisionStep() {
           </tbody>
         </table>}
       </Card>
+
+      {findings.some((x) => fixFor(sc.id, x.trap)) && (
+        <Card title="How to fix it" actions={<span className="text-[12px] text-text-3">Changes within your control</span>}>
+          <p className="mb-3 text-[13px] text-text-3">For each finding, Verilo looks at what the failing cases have in common and points to the setting that caused it: the agent's instructions, its knowledge, a tool or platform setting, or a routing rule. You make the change; Verilo re-tests it.</p>
+          <div className="space-y-3">{findings.map((x) => <FixSuggestion key={x.trap} trap={x.trap} finding={x.finding} />)}</div>
+        </Card>
+      )}
 
       <div className="flex justify-end">
         <Switch checked={detail} onChange={setDetail} label="Show statistical detail" />

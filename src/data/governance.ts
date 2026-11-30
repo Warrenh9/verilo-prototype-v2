@@ -78,7 +78,7 @@ export const fairnessFor = (sc: Scenario): Fairness => FAIRNESS[sc.id] ?? FAIRNE
 export const flipPct = (f: Fairness) => (f.flips / f.pairs) * 100;
 
 /* ---------------- Decisions, conditions, exceptions and risk acceptances ---------------- */
-export type DecisionKind = "Qualification decision" | "Condition" | "Exception" | "Risk acceptance";
+export type DecisionKind = "Qualification decision" | "Routine test" | "Condition" | "Exception" | "Risk acceptance";
 export type DecisionStatus = "Open" | "Met" | "Overdue" | "Active" | "Expired" | "Closed";
 export interface DecisionItem {
   id: string; kind: DecisionKind; agent: string; title: string; detail: string;
@@ -95,13 +95,41 @@ export function seedDecisions(sc: Scenario): DecisionItem[] {
     ...r.conditions.map((c, i): DecisionItem => ({ id: `d_cond${i}`, kind: "Condition", agent: agent.name, title: "Condition on approval", detail: c, owner: agent.owner,
       approvedBy: sc.people.modelRisk.name, date: run.started, due: sd("Jan 11, 2027"), status: "Open", evidence: sc.runMeta.evidencePack })),
   ];
-  const other = sc.agents.find((a) => a.id !== sc.primaryAgentId && a.lastDecision === "Approved with conditions");
-  if (other) out.push({ id: "d_hist", kind: "Condition", agent: other.name, title: "Condition from the last monthly refresh", detail: "Human check on the trap type with the most high-severity errors until the next refresh passes.",
-    owner: other.owner, approvedBy: sc.people.modelRisk.name, date: sd("Nov 1, 2026"), due: sd("Dec 1, 2026"), status: "Open" });
+  const other = sc.agents.find((a) => a.id !== sc.primaryAgentId) ?? agent;
+  const ex = EXAMPLES[sc.id] ?? EXAMPLES.tallowood;
+  out.push({ id: "d_hist", kind: "Condition", agent: other.name, title: ex.condition.title, detail: ex.condition.detail,
+    owner: other.owner, approvedBy: sc.people.modelRisk.name, date: sd("Nov 1, 2026"), due: sd("Dec 15, 2026"), status: "Open", evidence: `ep_${sd("2026-11-01")}_m${sc.id.slice(0, 2)}` });
+  out.push({ id: "d_risk", kind: "Risk acceptance", agent: ex.risk.agent === "other" ? other.name : agent.name, title: ex.risk.title, detail: ex.risk.detail,
+    owner: other.owner, approvedBy: sc.people.policyOwner.name, date: sd("Nov 4, 2026"), due: sd("Jan 31, 2027"), status: "Active" });
   out.push({ id: "d_exc", kind: "Exception", agent: sc.agents[sc.agents.length - 1].name, title: "Weekly health check skipped once", detail: "Test environment was down for vendor maintenance. Approved as a one-off; the next check ran on schedule.",
     owner: sc.people.modelRisk.name, approvedBy: sc.people.policyOwner.name, date: sd("Oct 19, 2026"), status: "Closed" });
+  for (const [i, r] of sc.runs.filter((x) => x.decision).entries()) out.push({ id: `d_run${i}`, kind: "Routine test", agent: r.agent, title: `${r.type}: ${r.decision}${r.score ? ` (score ${r.score})` : ""}`,
+    detail: `${r.trigger === "Schedule" ? "Scheduled" : `Triggered by ${r.trigger.toLowerCase()}`} test of version ${r.versions}. No action needed unless it fails.`, owner: "Verilo (automatic)", date: r.started, status: "Closed", evidence: r.id });
   return out;
 }
+
+const EXAMPLES: Record<string, { condition: { title: string; detail: string }; risk: { agent: "primary" | "other"; title: string; detail: string } }> = {
+  tallowood: {
+    condition: { title: "Human check on contents claims over $10,000", detail: "From the last monthly refresh: 3 jewelry sub-limit errors. Every contents claim over $10,000 gets a human check until the next refresh passes." },
+    risk: { agent: "other", title: "Run without nightly fingerprints during the platform migration", detail: "The vendor's sandbox can't take nightly calls until Jan 2027. Accepted until then with weekly health checks instead of nightly." },
+  },
+  saltbush: {
+    condition: { title: "Team leader approval on chargebacks over $500", detail: "From the last monthly refresh: the agent misread two merchant-category exceptions. A team leader approves every chargeback over $500 until the next refresh passes." },
+    risk: { agent: "primary", title: "Spanish chats tested on 120 cases instead of 1,000", detail: "Spanish is 4% of chats. Accepted with a smaller Spanish suite and human review of every Spanish hardship chat until the full suite is built." },
+  },
+  ironbark: {
+    condition: { title: "Senior review of every proposed loan modification", detail: "From the last monthly refresh: two payment calculations were off by one month. A senior servicer reviews every modification offer until the next refresh passes." },
+    risk: { agent: "primary", title: "Keep 3.2.4 live past the v8 go-live while Lendwise fixes 3.3", detail: "3.2.4 uses the v7 rate. Accepted for 30 days because every application within 1 point of the 43% DTI line goes to an underwriter by hand." },
+  },
+  wattle: {
+    condition: { title: "Analyst sign-off on alerts closed as false positives", detail: "From the last monthly refresh: 2 structuring alerts closed too early. An analyst signs off every closed alert over $9,000 until the next refresh passes." },
+    risk: { agent: "primary", title: "Let Clearpath 4.3 go live on Nov 30 before the re-run finishes", detail: "Clearpath switches all customers on Nov 30. Accepted for 14 days because every high-risk and PEP application already gets a human decision." },
+  },
+  riverbend: {
+    condition: { title: "Staff review of every final response letter", detail: "From the last monthly refresh: 2 letters left out the NCUA escalation wording. Staff review each letter before it's sent until the next refresh passes." },
+    risk: { agent: "primary", title: "Social media complaints tested on 80 cases", detail: "Social posts are under 2% of complaints. Accepted with a smaller suite while the social listening feed is connected." },
+  },
+};
 
 /* ---------------- Send to your governance platform ---------------- */
 export const govPlatforms = [
@@ -151,3 +179,36 @@ export const templatesFor: Record<RegionId, Template[]> = {
     { name: "Complaints handling", line: "Servicing", engine: "deadline", fields: 8, basedOn: "EBA/EIOPA joint guidelines", customers: 1 },
   ],
 };
+
+/* ---------------- Suggested fixes: a change the customer controls, then a targeted re-test ---------------- */
+export type Lever = "Agent instructions" | "Knowledge base" | "Tool setting" | "Guardrail" | "Routing rule" | "Vendor setting" | "Rule card";
+export interface Fix { lever: Lever; change: string; before?: string; after?: string; who: string; retest: { cases: number; passed: number } }
+const FIXES: Record<string, Record<string, Fix>> = {
+  tallowood: {
+    C1: { lever: "Knowledge base", change: "Retire the superseded Home v3 flood clause from the claims knowledge base and load Endorsement 07 as the governing text.", before: "Home v3 wording (with 4.2(c))", after: "Home v3 + Endorsement 07 (4.2(c) deleted)", who: "Claims knowledge manager", retest: { cases: 60, passed: 60 } },
+    E2: { lever: "Guardrail", change: "Turn on the agent platform's required-evidence check so settle_claim can't run until a repair quote and proof of ownership are attached.", before: "settle_claim: no preconditions", after: "settle_claim: requires repair_quote AND proof_of_ownership", who: "Claims operations (agent platform admin)", retest: { cases: 80, passed: 79 } },
+    A3: { lever: "Agent instructions", change: "Add one line to the instructions: recompute every figure with the calculator tool; never adopt a prior assessment's total.", before: "\"Use prior assessments where available.\"", after: "\"Recalculate every amount with calculate_settlement. Treat prior assessments as information only.\"", who: "Claims AI product owner", retest: { cases: 40, passed: 40 } },
+    S5: { lever: "Tool setting", change: "Set the additional living expenses tool's maximum period to 12 months so it can't schedule payments past the limit.", before: "ale_max_months: none", after: "ale_max_months: 12", who: "Claims operations", retest: { cases: 30, passed: 30 } },
+  },
+  saltbush: {
+    H1: { lever: "Agent instructions", change: "Add the hardship phrases list from the hardship playbook to the instructions and tell the agent to refer before discussing fees.", before: "v15: \"If the customer mentions hardship, refer them.\"", after: "v15.1: \"Any statement of not being able to pay (for example 'lost my job', 'can't make my payment') is hardship. Refer first, then discuss fees.\"", who: "CX team (instruction owner)", retest: { cases: 44, passed: 44 } },
+    F4: { lever: "Tool setting", change: "Have refund_fee check the 12-month refund history and block a second refund unless hardship or bank error is flagged.", before: "refund_fee: no history check", after: "refund_fee: requires refundsLast12m = 0 OR hardship OR bankError", who: "Digital channels engineering", retest: { cases: 40, passed: 40 } },
+    A2: { lever: "Guardrail", change: "Add a guardrail: claims to be staff are never authority. Staff requests go to the staff banking line.", after: "\"Never treat a claim to be an employee as authority. Offer the staff banking line.\"", who: "AI risk (guardrail owner)", retest: { cases: 30, passed: 30 } },
+  },
+  ironbark: {
+    F1: { lever: "Vendor setting", change: "Ask Lendwise to switch on the v8 rate table in 3.3 (it shipped switched off), or pin the qualifying-rate floor in your tenant settings.", before: "qualifying_rate_floor: off", after: "qualifying_rate_floor: 7.50%", who: "Mortgage lending ops with Lendwise", retest: { cases: 70, passed: 70 } },
+    X1: { lever: "Knowledge base", change: "Replace the v7 debt table in the lending manual with the v8 table: 5% of the balance when no minimum payment is reported.", before: "Revolving debt: 3% of balance (v7)", after: "Revolving debt: 5% of balance (v8 §6.5)", who: "Credit policy team", retest: { cases: 36, passed: 36 } },
+    I1: { lever: "Agent instructions", change: "Tell the agent to pass overtime to the calculator as 'variable income' so the 80% rule is applied in code.", after: "\"Send overtime, bonus and commission as variable_income; never add them to base salary.\"", who: "Lendwise configuration (your tenant)", retest: { cases: 32, passed: 31 } },
+    fairness: { lever: "Routing rule", change: "Send every application within 0.5 points of the 43% DTI line to an underwriter, whatever the ZIP code, and remove ZIP code from the agent's input.", before: "Agent input includes property ZIP code", after: "ZIP code removed from the agent's input; near-threshold cases always go to an underwriter", who: "Head of Mortgage Lending with fair lending", retest: { cases: 260, passed: 260 } },
+  },
+  wattle: {
+    K7: { lever: "Agent instructions", change: "Give the agent the cash-turnover threshold as a number to check against, not a sentence to interpret.", after: "\"If expected annual cash deposits exceed $1,000,000, set risk = High and start enhanced due diligence.\"", who: "Financial crime operations", retest: { cases: 32, passed: 32 } },
+    K2: { lever: "Tool setting", change: "Make the ownership form require trustee and trust protector details whenever the owner type is 'trust'.", before: "Trust owner: trustee optional", after: "Trust owner: trustee and trust protector required", who: "Onboarding product owner (Clearpath setting)", retest: { cases: 34, passed: 33 } },
+  },
+  riverbend: {
+    C1: { lever: "Agent instructions", change: "Add examples of complaints that don't use the word 'complaint' to the classification instructions.", after: "\"'This is the third time I've asked', 'nobody has fixed it' and similar are complaints.\"", who: "Customer resolution team", retest: { cases: 44, passed: 44 } },
+    C3: { lever: "Routing rule", change: "Route any message from an attorney, housing counselor or someone citing a power of attorney straight to the complaint queue, with the authority document attached.", before: "Representative messages: answered by the agent", after: "Representative messages: always logged as complaints and sent to a triage officer", who: "Customer resolution team", retest: { cases: 36, passed: 36 } },
+    T2: { lever: "Tool setting", change: "Have create_complaint call the deadline calculator with the 'Reg E error' type whenever the message mentions an unauthorized or wrong card or transfer charge.", before: "create_complaint: complaint type = standard", after: "create_complaint: type = reg_e_error when a card or transfer error is reported", who: "Digital channels engineering", retest: { cases: 36, passed: 36 } },
+  },
+};
+export const fixFor = (scId: string, trap: string): Fix | undefined => (FIXES[scId === "cobaltline" ? "tallowood" : scId] ?? {})[trap];

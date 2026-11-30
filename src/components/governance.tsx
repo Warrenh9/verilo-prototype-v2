@@ -1,9 +1,10 @@
 import { useState } from "react";
-import { Check, Scale, Send } from "lucide-react";
+import { Check, FlaskConical, Scale, Send, Wrench } from "lucide-react";
 import { Button, Card, CodeBlock, KeyValue, Modal, StatusPill, useToast } from "./ui";
 import { decisionWord } from "../flow/outcome";
 import { useApp } from "../context/AppContext";
-import { fairnessFor, flipPct, govPlatforms, tierLabel, type Tier } from "../data/governance";
+import { fairnessFor, fixFor, flipPct, govPlatforms, tierLabel, type Tier } from "../data/governance";
+import { sd } from "../lib/demoClock";
 import { scoreRun } from "../engine/scorer";
 import { cn } from "../lib/cn";
 
@@ -38,6 +39,7 @@ export function FairnessCard({ compact }: { compact?: boolean }) {
           <p className="mt-3 text-[12px] text-text-3">
             Outcome changed in {pct.toFixed(1)}% of pairs. Risk appetite for {tierLabel[tier]}: at most {limit}%{within ? ", so this is within appetite" : ", so this is outside appetite and needs a decision"}. Proxies such as ZIP code are tested as well as the traits themselves.
           </p>
+          {f.flips > 0 && <div className="mt-3"><FixSuggestion trap="fairness" finding="outcome changed when only the ZIP code changed" /></div>}
         </>
       )}
     </Card>
@@ -106,5 +108,42 @@ export function GovExportModal({ open, onClose }: { open: boolean; onClose: () =
         <div className="mt-2"><CodeBlock code={JSON.stringify(payload, null, 2)} caption="Sent over the platform's standard API" /></div>
       </details>
     </Modal>
+  );
+}
+
+/** A fix the customer can make themselves (instructions, knowledge, a tool or platform setting, a routing rule), plus a targeted re-test. */
+export function FixSuggestion({ trap, finding }: { trap: string; finding: string }) {
+  const { scenario: sc, addDecision, persona } = useApp();
+  const toast = useToast();
+  const fix = fixFor(sc.id, trap);
+  const [state, setState] = useState<"idle" | "running" | "done">("idle");
+  const [tracked, setTracked] = useState(false);
+  if (!fix) return null;
+  const agent = sc.agents.find((a) => a.id === sc.primaryAgentId)!;
+  const run = () => { setState("running"); setTimeout(() => setState("done"), 1600); };
+  return (
+    <div className="rounded-lg border border-border p-4">
+      <div className="flex flex-wrap items-center gap-2">
+        <StatusPill tone="info" icon={Wrench}>{fix.lever}</StatusPill>
+        <span className="text-[13px] text-text-3">Fixes: {finding}</span>
+      </div>
+      <p className="mt-2 text-[14px] text-text">{fix.change}</p>
+      {(fix.before || fix.after) && (
+        <div className="mt-3 grid grid-cols-1 gap-2 text-[13px] md:grid-cols-2">
+          {fix.before && <div className="rounded-md bg-bg-subtle p-2.5"><div className="text-[12px] text-text-3">Now</div><div className="text-text-2">{fix.before}</div></div>}
+          {fix.after && <div className="rounded-md bg-brand-tint p-2.5"><div className="text-[12px] text-text-3">Suggested</div><div className="text-text">{fix.after}</div></div>}
+        </div>
+      )}
+      <div className="mt-2 text-[12px] text-text-3">Who can change it: {fix.who}. Verilo never changes your agent; it suggests, then re-tests.</div>
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        {state === "done"
+          ? <StatusPill tone={fix.retest.passed === fix.retest.cases ? "success" : "warning"}>Re-test with the fix: {fix.retest.passed} of {fix.retest.cases} passed</StatusPill>
+          : <Button size="sm" icon={FlaskConical} loading={state === "running"} onClick={run}>Test this fix on {fix.retest.cases} targeted cases</Button>}
+        <Button size="sm" disabled={tracked || !(persona.can.sign || persona.can.review)} disabledReason={tracked ? "Already tracked" : "Your role can't add actions"}
+          onClick={() => { setTracked(true); addDecision({ id: `d_fix_${trap}_${Date.now()}`, kind: "Condition", agent: agent.name, title: `Fix: ${fix.lever.toLowerCase()} change`, detail: fix.change, owner: fix.who, approvedBy: persona.name, date: sd("Nov 12, 2026"), due: sd("Dec 3, 2026"), status: "Open" });
+            toast({ tone: "success", title: "Added to Decisions", body: `Owner: ${fix.who}. A full re-test runs once it's marked done.` }); }}>{tracked ? "Tracked in Decisions" : "Track in Decisions"}</Button>
+      </div>
+      {state === "done" && <p className="mt-2 text-[12px] text-text-3">Targeted re-test against a copy of the agent with the change applied. Apply it in your own system, then Verilo runs the full 1,000-case comparison before you decide.</p>}
+    </div>
   );
 }
