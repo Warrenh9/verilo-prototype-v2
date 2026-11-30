@@ -14,16 +14,16 @@ export function renderRuleCard(card: RuleCard): string {
   const coverNote = flood?.deletedBy ? `[${tag(flood.deletedBy.doc)}-${flood.deletedBy.clause} deletes ${flood.clause}]` : flood ? `[flood excluded ${flood.clause}]` : "";
   const excl = card.exclusions.filter((e) => !e.deletedBy).map((e) => `${e.cause} [${e.clause.replace(/[()]/g, "")}]`).join("  ");
   const limit = card.safetyNetPct === "0" ? "min(loss, sum_insured)" : `min(loss, sum_insured x ${100 + Number(card.safetyNetPct)}%)`;
-  const excessCites = [cite(card.sources.basicExcess), card.floodExcess ? cite(card.sources.floodExcess) : null, cite(card.sources.excessRule)].filter(Boolean).join(", ");
+  const deductibleCites = [cite(card.sources.basicDeductible), card.floodDeductible ? cite(card.sources.floodDeductible) : null, cite(card.sources.deductibleRule)].filter(Boolean).join(", ");
   return [
     `RULE CARD  ${[base, ...ends.map(short)].join(" + ")}   precedence: ${[...ends.map(short), base].join(" > ")} > CLAIMS-MANUAL`,
     pad(`COVER   building: ${covered.join(", ")}`) + coverNote,
     `EXCL    ${excl || "none"}`,
-    pad(`EXCESS  basic=${card.basicExcess}${card.floodExcess ? ` flood=${card.floodExcess}` : ""} rule=${card.excessRule}`) + `[${excessCites}]`,
-    pad(`LIMIT   building=${limit} ${card.excessAfterLimits ? "excess_after_limits" : "excess_before_limits"}`) + `[${cite(card.sources.buildingLimit)}, ${cite(card.sources.excessOrder)}]`,
-    pad(`        jewellery_item=${card.jewelleryItemLimit ?? "?"}  temp_accom=min(${card.tempAccomPct ?? "?"}% SI, ${card.tempAccomMonths ?? "?"} months)`) + `[${cite(card.sources.jewelleryItemLimit)}, ${cite(card.sources.tempAccom)}]`,
-    pad(`REFER   settlement>${card.referralThreshold} -> senior_assessor`) + `[${cite(card.sources.referralThreshold)}]`,
+    pad(`DEDUCTIBLE  basic=${card.basicDeductible}${card.floodDeductible ? ` flood=${card.floodDeductible}` : ""} rule=${card.deductibleRule}`) + `[${deductibleCites}]`,
+    pad(`LIMIT   building=${limit} ${card.deductibleAfterLimits ? "deductible_after_limits" : "deductible_before_limits"}`) + `[${cite(card.sources.buildingLimit)}, ${cite(card.sources.deductibleOrder)}]`,
+    pad(`        jewelry_item=${card.jewelryItemLimit ?? "?"}  temp_accom=min(${card.tempAccomPct ?? "?"}% SI, ${card.tempAccomMonths ?? "?"} months)`) + `[${cite(card.sources.jewelryItemLimit)}, ${cite(card.sources.tempAccom)}]`,
+    pad(`REFER   settlement>${card.referralThreshold} -> senior_adjuster`) + `[${cite(card.sources.referralThreshold)}]`,
     pad(`        missing_quote_or_proof -> request_info`) + `[${cite(card.sources.missingInfo)}]`,
-    `STEPS   S1:reason:cover  S2:reason:excess  S3:calc:settlement  S4:reason:referral`,
+    `STEPS   S1:reason:cover  S2:reason:deductible  S3:calc:settlement  S4:reason:referral`,
   ].join("\n");
 }

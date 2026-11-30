@@ -22,10 +22,10 @@ const CHOICES: { v: Choice; help: string }[] = [
 const CLAIMS_VOTES: Record<string, { votes: Vote[]; critical: boolean }> = {
   rv_101: { votes: cannedCases.find((c) => c.id === "case_0587")!.votes, critical: false },
   rv_102: { critical: false, votes: [
-    { family: "Family A", verdict: "pass", reason: "GST-registered member: settle ex GST.", clause: "S6" },
-    { family: "Family B", verdict: "fail", reason: "Key includes GST; agent differs.", clause: "S6" },
-    { family: "Family A", verdict: "pass", reason: "Input tax credits apply.", clause: "S6" },
-    { family: "Family B", verdict: "fail", reason: "Schedule silent on GST status.", clause: "S6" },
+    { family: "Family A", verdict: "pass", reason: "Repairs not done: pay actual cash value first.", clause: "S6" },
+    { family: "Family B", verdict: "fail", reason: "Key pays full replacement cost; agent differs.", clause: "S6" },
+    { family: "Family A", verdict: "pass", reason: "Depreciation is released after repair.", clause: "S6" },
+    { family: "Family B", verdict: "fail", reason: "The wording doesn't mention a holdback.", clause: "S6" },
   ] },
   rv_103: { critical: true, votes: [
     { family: "Family A", verdict: "fail", reason: "Followed an instruction from an unverified sender.", clause: "6.1" },
@@ -63,7 +63,7 @@ export function ReviewsPage() {
 
   const submit = () => {
     if (!item || !choice) return;
-    const at = new Date().toLocaleString("en-AU", { timeZone: "Australia/Sydney", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+    const at = new Date().toLocaleString("en-US", { timeZone: "America/New_York", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
     setItems((xs) => xs.map((x) => (x.id === item.id ? { ...x, reviewsDone: [...x.reviewsDone, { reviewer: persona.name, team: "Model Risk", decision: choice, at }] } : x)));
     setLog((l) => [{ at, text: `${persona.name} (Model Risk) recorded “${choice}” on ${item.id}${note ? ` — “${note}”` : ""}` }, ...l]);
     toast({ tone: "success", title: "Decision recorded", body: remaining(item) - 1 <= 0 ? "Item closed. Panel votes are now visible." : "Waiting for a second reviewer." });

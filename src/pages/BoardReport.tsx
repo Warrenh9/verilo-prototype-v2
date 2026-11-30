@@ -14,7 +14,7 @@ import { sd } from "../lib/demoClock";
 export function BoardReport() {
   const nav = useNavigate();
   const q = useQualify();
-  const { scenario: sc, workspace, agents } = useApp();
+  const { scenario: sc, workspace, agents, region } = useApp();
   const { findings, simulated, input } = useOutcome();
   const [pack, setPack] = useState<EvidencePack | null>(null);
   useEffect(() => { buildEvidencePack(sc, simulated).then(setPack); }, [sc, simulated]);
@@ -33,7 +33,7 @@ export function BoardReport() {
           <div>
             <Logo size={22} />
             <h1 className="mt-3 text-[20px]">AI agent change: board report</h1>
-            <div className="text-text-3">{workspace.name} · {sc.useCase} · prepared {new Date(sd("2026-11-12")).toLocaleDateString("en-AU", { day: "numeric", month: "long", year: "numeric" })}</div>
+            <div className="text-text-3">{workspace.name} · {sc.useCase} · prepared {new Date(sd("2026-11-12")).toLocaleDateString("en-US", { day: "numeric", month: "long", year: "numeric" })}</div>
           </div>
           <div className="text-right">
             <div className="text-text-3">Independent assurance</div>
@@ -93,7 +93,7 @@ export function BoardReport() {
 
             <footer className="pt-4 text-[11px] text-text-3">
               <p>Score hash <span className="font-mono">{pack!.scoreHash}</span>. Re-checking audit record {pack!.id} reproduces this score exactly.</p>
-              <p className="mt-1">Results are measured evidence with a confidence range for model validation, not a certificate of safety or a guarantee. Hosted in Australia. Demo data — fictional companies.</p>
+              <p className="mt-1">Results are measured evidence with a confidence range for model validation, not a certificate of safety or a guarantee. {region.reportLine} {region.hosting}. Demo data — fictional companies.</p>
             </footer>
           </>
         )}

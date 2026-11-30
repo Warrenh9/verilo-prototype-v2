@@ -1,6 +1,7 @@
 import { buildLedger, commitSeed, hashObject, type LedgerEntry } from "../engine/hash";
 import { scoreRun, withConfirmedFailure, type RunInput, type RunResult } from "../engine/scorer";
 import type { Scenario } from "../scenarios";
+import { fairnessFor } from "../data/governance";
 
 export interface EvidencePack { id: string; seed: string; commitment: string; result: RunResult; scoreHash: string; ledger: LedgerEntry[] }
 
@@ -14,7 +15,13 @@ export async function buildEvidencePack(sc: Scenario, simulate = false): Promise
   const commitment = await commitSeed(sc.runMeta.seed);
   const result = scoreRun(inputs);
   const scoreHash = await hashObject({ inputs, result });
-  const ledger = await buildLedger(sc.ledger(commitment, scoreHash));
+  const items = sc.ledger(commitment, scoreHash);
+  const f = fairnessFor(sc);
+  const at = items.find((i) => i.type === "Reviewer votes recorded")?.at ?? items[items.length - 1].at;
+  const votesAt = items.findIndex((i) => i.type === "Reviewer votes recorded");
+  // Counterfactual fairness pairs are sealed right after the reviewer votes, in every suite.
+  items.splice(votesAt + 1, 0, { type: "Fairness pairs checked", at, payload: { pairs: f.pairs, attributes: f.attributes, outcomeChanged: f.flips } });
+  const ledger = await buildLedger(items);
   return { id: sc.runMeta.evidencePack, seed: sc.runMeta.seed, commitment, result, scoreHash, ledger };
 }
 

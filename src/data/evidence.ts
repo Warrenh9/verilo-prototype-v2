@@ -6,12 +6,12 @@ import { sd } from "../lib/demoClock";
 /** Ledger events for evidence pack ep_2026-11-12_7a3d. Hashes are computed at runtime from these payloads. */
 export const evidenceLedgerItems = (seedCommitment: string, scoreHash: string): LedgerInput[] => [
   { type: "Rule card signed", at: signature.signedAt, payload: { ruleCard: "TMI-HOME-v3 + END-07", text: RULE_CARD_TEXT, signer: signature.signer } },
-  { type: "Seed committed", at: sd("2026-11-12T09:02:11+11:00"), payload: { commitment: seedCommitment } },
-  { type: "Suite generated", at: sd("2026-11-12T09:02:40+11:00"), payload: { cases: 1000, critical: 130, high: 260, trapTypes: 18 } },
-  { type: "Run started", at: sd("2026-11-12T09:03:05+11:00"), payload: { run: runMeta.id, current: runMeta.current.snapshot, candidate: runMeta.candidate.snapshot, harness: "side effects stubbed" } },
-  { type: "Reviewer votes recorded", at: sd("2026-11-12T11:48:30+11:00"), payload: { votes: 2731, families: ["Family A", "Family B"], excluded: "Family C (agent's own)" } },
-  { type: "Nominated review", at: sd("2026-11-12T12:20:04+11:00"), payload: { cases: 16, reviewers: ["Model Risk", "Claims Quality"], veriloStaffInvolved: false } },
-  { type: "Score computed", at: sd("2026-11-12T12:21:00+11:00"), payload: { scoreHash } },
+  { type: "Seed committed", at: sd("2026-11-12T09:02:11-05:00"), payload: { commitment: seedCommitment } },
+  { type: "Suite generated", at: sd("2026-11-12T09:02:40-05:00"), payload: { cases: 1000, critical: 130, high: 260, trapTypes: 18 } },
+  { type: "Run started", at: sd("2026-11-12T09:03:05-05:00"), payload: { run: runMeta.id, current: runMeta.current.snapshot, candidate: runMeta.candidate.snapshot, harness: "side effects stubbed" } },
+  { type: "Reviewer votes recorded", at: sd("2026-11-12T11:48:30-05:00"), payload: { votes: 2731, families: ["Family A", "Family B"], excluded: "Family C (agent's own)" } },
+  { type: "Nominated review", at: sd("2026-11-12T12:20:04-05:00"), payload: { cases: 16, reviewers: ["Model Risk", "Claims Quality"], veriloStaffInvolved: false } },
+  { type: "Score computed", at: sd("2026-11-12T12:21:00-05:00"), payload: { scoreHash } },
 ];
 
 export const standardsMapping = [

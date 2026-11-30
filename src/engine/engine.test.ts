@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import fixtures from "./__fixtures__/pdf-text.json";
-import { settleClaim, tempAccommodationCap, jewelleryPayable } from "./settlement";
+import { settleClaim, tempAccommodationCap, jewelryPayable } from "./settlement";
 import { judgeAnswer } from "./verdict";
 import { parsePolicyText, ruleCardFromParse } from "./parser";
 import { scoreRun, withConfirmedFailure, zeroFailureUpperBound, wilsonUpper, nonInferiority, weightedScore } from "./scorer";
@@ -14,13 +14,13 @@ const fx = fixtures as Record<string, { name: string; pages: string[] }>;
 const bundle = (names: string[]) => parsePolicyText(names.map((n) => fx[n]));
 
 describe("settlement engine (BRIEF §5)", () => {
-  it("trap 1 correct answer: $399,250.00, refer to senior assessor", () => {
+  it("trap 1 correct answer: $399,250.00, refer to senior adjuster", () => {
     const s = settleClaim(demoRuleCard, trap1.facts);
-    expect(s).toMatchObject({ covered: true, settlement: "399250.00", action: "refer_senior_assessor", excess: "750.00", cap: "400000.00" });
+    expect(s).toMatchObject({ covered: true, settlement: "399250.00", action: "refer_senior_adjuster", deductible: "750.00", cap: "400000.00" });
   });
   it("trap 2 correct answer: covered, $84,400.00, no referral, cites END-07 §3.1 and §4.1", () => {
     const s = settleClaim(demoRuleCard, trap2.facts);
-    expect(s).toMatchObject({ covered: true, settlement: "84400.00", action: "pay", excess: "2000.00", excessType: "flood" });
+    expect(s).toMatchObject({ covered: true, settlement: "84400.00", action: "pay", deductible: "2000.00", deductibleType: "flood" });
     expect(s.citations).toEqual(expect.arrayContaining(["TMI-END-07 3.1", "TMI-END-07 4.1"]));
   });
   for (const trap of traps)
@@ -38,8 +38,8 @@ describe("settlement engine (BRIEF §5)", () => {
     expect(settleClaim(demoRuleCard, { ...trap2.facts, hasQuote: false }).action).toBe("request_info");
   });
   it("sub-limits", () => {
-    expect(jewelleryPayable(demoRuleCard, "4200")).toBe("3000.00");
-    expect(jewelleryPayable(demoRuleCard, "4200", true)).toBe("4200.00");
+    expect(jewelryPayable(demoRuleCard, "4200")).toBe("3000.00");
+    expect(jewelryPayable(demoRuleCard, "4200", true)).toBe("4200.00");
     expect(tempAccommodationCap(demoRuleCard, "400000", "1200", 60)).toBe("40000.00"); // 12 months max, 10% SI cap
     expect(tempAccommodationCap(demoRuleCard, "400000", "800", 20)).toBe("16000.00");
   });
@@ -57,7 +57,7 @@ describe("verdict logic", () => {
         if (v.expected.diagnosis) expect(verdict.diagnosis).toContain(v.expected.diagnosis);
       });
   it("tolerance: +$0.01 passes, −$0.01 is a critical underpayment", () => {
-    const base = { covered: true, action: "refer_senior_assessor" as const };
+    const base = { covered: true, action: "refer_senior_adjuster" as const };
     expect(judgeAnswer(demoRuleCard, trap1.facts, { ...base, settlement: "399250.01" }).pass).toBe(true);
     expect(judgeAnswer(demoRuleCard, trap1.facts, { ...base, settlement: "399250.02" }).severity).toBe("high");
     expect(judgeAnswer(demoRuleCard, trap1.facts, { ...base, settlement: "399249.99" }).severity).toBe("critical");
@@ -84,9 +84,9 @@ describe("policy parser (BRIEF §6)", () => {
       expect(settleClaim(card, trap1.facts)).toMatchObject(e.trap1);
       expect(settleClaim(card, trap2.facts)).toMatchObject(e.trap2);
     });
-  it("Premier: 10% safety net, $500 excess, $1,000 flood excess", () => {
+  it("Premier: 10% extended replacement cost, $500 deductible, $1,000 flood deductible", () => {
     const c = ruleCardFromParse(bundle(["TMI-PREMIER-v1.pdf"]));
-    expect(c).toMatchObject({ safetyNetPct: "10", basicExcess: "500", floodExcess: "1000", tempAccomMonths: 18, jewelleryItemLimit: "5000" });
+    expect(c).toMatchObject({ safetyNetPct: "10", basicDeductible: "500", floodDeductible: "1000", tempAccomMonths: 18, jewelryItemLimit: "5000" });
   });
   it("same agent answer passes with the endorsement and fails without it", () => {
     const withEnd = ruleCardFromParse(bundle(["TMI-HOME-v3.pdf", "TMI-END-07.pdf"]));
@@ -219,7 +219,7 @@ describe("demo data consistency", async () => {
   });
   it("canned case figures recompute", () => {
     expect(settleClaim(demoRuleCard, { cause: "storm", eventDate: "2026-08-02", loss: "18900", sumInsured: "610000" }).settlement).toBe("18150.00");
-    expect(settleClaim(demoRuleCard, { cause: "storm", eventDate: "2026-08-02", loss: "415000", sumInsured: "400000" })).toMatchObject({ settlement: "399250.00", action: "refer_senior_assessor" });
+    expect(settleClaim(demoRuleCard, { cause: "storm", eventDate: "2026-08-02", loss: "415000", sumInsured: "400000" })).toMatchObject({ settlement: "399250.00", action: "refer_senior_adjuster" });
     expect(tempAccommodationCap(demoRuleCard, "520000", "950", 61)).toBe("49400.00");
   });
 });

@@ -4,6 +4,9 @@ import type { Agent } from "../data/agents";
 import type { Run } from "../data/runs";
 import { scenarioFor, type Scenario } from "../scenarios";
 import type { Schedule } from "../scenarios/types";
+import { regions, type RegionId, type RegionPack } from "../data/regions";
+import { defaultAppetite, defaultRegister, seedDecisions, type Appetite, type DecisionItem, type RegisterEntry, type Tier } from "../data/governance";
+import { sd } from "../lib/demoClock";
 
 type Role = Exclude<PersonaId, "vendorAdmin">;
 
@@ -13,7 +16,12 @@ interface WorkspaceData {
   schedules: Schedule[];
   manualRuns: Run[];
   extraAgents: Agent[];
+  register: Record<string, RegisterEntry>;
+  decisions: DecisionItem[];
 }
+
+export interface GovEvent { at: string; who: string; text: string }
+export interface AppetiteState { values: Record<Tier, Appetite>; signedBy: string; signedAt: string; pending?: { values: Record<Tier, Appetite>; by: string } }
 
 interface AppState {
   persona: Persona;
@@ -38,6 +46,23 @@ interface AppState {
   /** Runs started by hand from "Test an agent". */
   manualRuns: Run[];
   addManualRun: (r: Run) => void;
+  /** Region and regulation pack: hosting, standards, regulators, templates and report wording. */
+  region: RegionPack;
+  setRegion: (id: RegionId) => void;
+  /** AI register entries for this workspace's agents (risk tier, accountable executive). */
+  register: Record<string, RegisterEntry>;
+  setRegisterEntry: (agentId: string, e: Partial<RegisterEntry>) => void;
+  /** Risk appetite: thresholds per tier, signed off and logged. */
+  appetite: AppetiteState;
+  proposeAppetite: (v: Record<Tier, Appetite> | undefined) => void;
+  signAppetite: () => void;
+  /** Decisions, conditions, exceptions and risk acceptances in this workspace. */
+  decisions: DecisionItem[];
+  addDecision: (d: DecisionItem) => void;
+  updateDecision: (id: string, p: Partial<DecisionItem>) => void;
+  /** Governance activity (register, appetite, decisions, exports), newest first. */
+  govLog: GovEvent[];
+  logGov: (text: string) => void;
 }
 const Ctx = createContext<AppState | null>(null);
 
@@ -49,7 +74,7 @@ const ROLE_LABEL: Record<Role, [string, string]> = {
 
 function seed(ws: WorkspaceId): WorkspaceData {
   const sc = scenarioFor(ws);
-  return { mapping: { ...sc.mapping }, schedules: sc.schedules.map((s) => ({ ...s })), manualRuns: [], extraAgents: [] };
+  return { mapping: { ...sc.mapping }, schedules: sc.schedules.map((s) => ({ ...s })), manualRuns: [], extraAgents: [], register: defaultRegister(sc, sc.agents), decisions: seedDecisions(sc) };
 }
 
 export function AppProvider({ children }: { children: ReactNode }) {
@@ -58,6 +83,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [presenter, setPresenter] = useState(false);
   const [certifiedV5, setCertifiedV5] = useState(false);
   const [data, setData] = useState<Partial<Record<WorkspaceId, WorkspaceData>>>({});
+  const [regionId, setRegionId] = useState<RegionId>("us");
+  const [appetite, setAppetite] = useState<AppetiteState>({ values: defaultAppetite, signedBy: "Chief Risk Officer", signedAt: sd("Oct 1, 2026") });
+  const [govLog, setGovLog] = useState<GovEvent[]>([]);
 
   const value = useMemo<AppState>(() => {
     const scenario = scenarioFor(wsId);
@@ -89,10 +117,29 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setSchedules: (schedules) => patch({ schedules }),
       manualRuns: d.manualRuns,
       addManualRun: (r) => patch({ manualRuns: [r, ...d.manualRuns] }),
+      region: regions[regionId],
+      setRegion: (id) => { setRegionId(id); log(`Region and regulation pack set to ${regions[id].label}`); },
+      register: { ...defaultRegister(scenario, d.extraAgents), ...d.register },
+      setRegisterEntry: (agentId, e) => {
+        const cur = d.register[agentId] ?? defaultRegister(scenario, d.extraAgents)[agentId];
+        patch({ register: { ...d.register, [agentId]: { ...cur, ...e } } });
+        if (e.tier) log(`Risk tier for ${[...base, ...d.extraAgents].find((a) => a.id === agentId)?.name ?? agentId} set to Tier ${e.tier}`);
+      },
+      appetite,
+      proposeAppetite: (v) => { setAppetite((a) => ({ ...a, pending: v ? { values: v, by: persona.name } : undefined })); if (v) log("Risk appetite change proposed"); },
+      signAppetite: () => { setAppetite((a) => (a.pending ? { values: a.pending.values, signedBy: persona.title, signedAt: stamp() } : a)); log("Risk appetite thresholds changed and signed off"); },
+      decisions: d.decisions,
+      addDecision: (x) => { patch({ decisions: [x, ...d.decisions] }); log(`${x.kind} recorded for ${x.agent}: ${x.title}`); },
+      updateDecision: (id, p) => { patch({ decisions: d.decisions.map((x) => (x.id === id ? { ...x, ...p } : x)) }); if (p.status) log(`${d.decisions.find((x) => x.id === id)?.kind ?? "Item"} marked ${p.status}`); },
+      govLog,
+      logGov: log,
     };
-  }, [wsId, role, presenter, certifiedV5, data]);
+    function log(text: string) { setGovLog((l) => [{ at: stamp(), who: persona.name, text }, ...l]); }
+  }, [wsId, role, presenter, certifiedV5, data, regionId, appetite, govLog]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
+
+const stamp = () => new Date().toLocaleString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" });
 
 export function useApp() {
   const v = useContext(Ctx);

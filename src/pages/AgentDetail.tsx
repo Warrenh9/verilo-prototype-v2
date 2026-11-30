@@ -17,7 +17,7 @@ type Tab = "summary" | "setup" | "rules" | "versions" | "runs" | "connection" | 
 export function AgentDetailPage() {
   const { agentId } = useParams();
   const nav = useNavigate();
-  const { persona, agents, certifiedV5, scenario: sc, mapping } = useApp();
+  const { persona, agents, certifiedV5, scenario: sc, mapping, region } = useApp();
   const runs = useRuns();
   const names = useRuleCardNames();
   const [params] = useSearchParams();
@@ -106,7 +106,7 @@ export function AgentDetailPage() {
               { k: "Last successful call", v: a.lastCall },
               { k: "Pinned version", v: a.pinnedVersion, mono: true },
               { k: "Harness", v: "Side-effecting tools stubbed" },
-              { k: "Data region", v: "Australia" },
+              { k: "Data region", v: region.stored },
             ]} />
           </Card>
           <Card title="Test the connection"><ConnectionTest steps={a.profile && sc.id !== "tallowood" ? stepsForTools(a.profile.tools) : undefined} /></Card>
@@ -118,7 +118,7 @@ export function AgentDetailPage() {
           <Card title="Vendor certification" highlight>
             <div className="mb-4 flex flex-wrap items-center gap-2">
               <StatusPill tone="brand">{a.certification.status} · {v5 ? "Model 5.0" : a.certification.version}</StatusPill>
-              <span className="text-[13px] text-text-3">valid to {v5 ? sd("30 Nov 2027") : a.certification.validTo}</span>
+              <span className="text-[13px] text-text-3">valid to {v5 ? sd("Nov 30, 2027") : a.certification.validTo}</span>
             </div>
             <p className="mb-4 max-w-2xl text-[13px]">
               {a.vendor} passed Verilo's locked standard suite for this kind of work on this version. This is independent assurance on a fixed suite, not a guarantee;
@@ -126,8 +126,8 @@ export function AgentDetailPage() {
             </p>
             <KeyValue items={[
               { k: "Certificate", v: a.id === "claimdesk" ? <Link to="/certificate" className="inline-flex items-center gap-1 text-brand-ink hover:underline">{v5 ? "verilo.au/cert/cobaltline-claimdesk-5-0" : a.certification.link}<ExternalLink className="size-3.5" /></Link> : <Mono>{a.certification.link}</Mono> },
-              ...(a.id !== "claimdesk" ? [] : [{ k: "Model 5.0", v: v5 ? <StatusPill tone="brand">Certified · valid to {sd("30 Nov 2027")}</StatusPill> : <StatusPill tone="info">Certification pending</StatusPill> },
-              { k: "Model 4.1", v: sd("Certified · valid to 15 Feb 2027") }]),
+              ...(a.id !== "claimdesk" ? [] : [{ k: "Model 5.0", v: v5 ? <StatusPill tone="brand">Certified · valid to {sd("Nov 30, 2027")}</StatusPill> : <StatusPill tone="info">Certification pending</StatusPill> },
+              { k: "Model 4.1", v: sd("Certified · valid to Feb 15, 2027") }]),
             ]} />
           </Card>
         ) : <Card><EmptyState title="No vendor certification" body="Certification applies to agents supplied through Verilo Connect. Your own qualification results are under Runs." /></Card>

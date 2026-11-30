@@ -13,13 +13,13 @@ import { cn } from "../lib/cn";
 
 type Tab = "now" | "schedules" | "history";
 const selectCls = "mt-1 block h-9 w-full rounded-md border border-border-strong bg-bg px-2 text-[14px] text-text";
-const today = () => new Date().toLocaleDateString("en-AU", { timeZone: "Australia/Sydney", day: "numeric", month: "short", year: "numeric" });
+const today = () => new Date().toLocaleDateString("en-US", { timeZone: "America/New_York", day: "numeric", month: "short", year: "numeric" });
 
 export function TestRunsPage() {
   const nav = useNavigate();
   const q = useQualify();
   const toast = useToast();
-  const { persona, agents, scenario: sc, schedules, setSchedules, addManualRun } = useApp();
+  const { persona, agents, scenario: sc, schedules, setSchedules, addManualRun, region } = useApp();
   const runs = useRuns();
   const [tab, setTab] = useState<Tab>("now");
   const live = agents.filter((a) => !a.sandbox);
@@ -133,7 +133,7 @@ export function TestRunsPage() {
               { key: "trigger", header: "Runs", nowrap: true, render: (s) => <StatusPill tone={s.trigger === "On change" ? "info" : "neutral"} icon={s.trigger === "On change" ? Zap : CalendarClock}>{s.trigger}</StatusPill> },
               { key: "when", header: "When", render: (s) => s.when },
             ]} />
-          <p className="px-4 py-3 text-[12px] text-text-3">"On change" tests start by themselves when Detect finds a change. Scheduled times are Sydney time.</p>
+          <p className="px-4 py-3 text-[12px] text-text-3">"On change" tests start by themselves when Detect finds a change. Scheduled times are {region.timeZoneLabel}.</p>
         </Card>
       )}
 

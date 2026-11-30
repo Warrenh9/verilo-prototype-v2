@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { ArrowLeft, ArrowRight, ChevronDown, ChevronUp, Presentation } from "lucide-react";
+import type { RegionPack } from "../../data/regions";
 import { useApp } from "../../context/AppContext";
 import { useQualify } from "../../context/QualifyContext";
 import type { WorkspaceId } from "../../data/personas";
@@ -11,11 +12,11 @@ import { scoreRun } from "../../engine/scorer";
 import { decisionWord } from "../../flow/outcome";
 
 interface Stop { path: string; title: string; points: string[]; workspace?: WorkspaceId }
-const CLAIMS: Stop[] = [
+const claimsStops = (region: RegionPack): Stop[] => [
   { path: "/", workspace: "tallowood", title: "The trigger", points: [
     "Tallowood relies on Cobaltline's ClaimDesk Agent to decide home claims.",
-    sd("Cobaltline is swapping the model underneath: 4.1 retires 15 Feb 2027.") + " Nobody independent checks the new one still gets it right.",
-    "APRA's April 2026 letter expects continuous assurance, not point-in-time samples." ] },
+    sd("Cobaltline is swapping the model underneath: 4.1 retires Feb 15, 2027.") + " Nobody independent checks the new one still gets it right.",
+    region.trigger ] },
   { path: "/detect", workspace: "tallowood", title: "How it was found", points: [
     "Nobody had to spot this. Verilo read Cobaltline's release notice and the model provider's retirement page on its own.",
     "It ran a 50-case smoke test within the hour and opened a full qualification.",
@@ -38,7 +39,7 @@ const CLAIMS: Stop[] = [
   { path: "/evidence", workspace: "tallowood", title: "Audit log", points: [
     "Every step is a page in a sealed logbook, in plain English: who, what, when.",
     "Each page's seal includes the page before, so 'Try changing a page' breaks everything after it.",
-    "'Re-check this record' recalculates the identical score. Mapped to AIUC-1, ISO/IEC 42001 and APRA CPS 230." ] },
+    `'Re-check this record' recalculates the identical score. Mapped to ${region.standards.slice(0, 3).map((x) => x.standard).join(", ")}.` ] },
   { path: "/integrations", workspace: "cobaltline", title: "The vendor's side", points: [
     "Cobaltline installs the plug-in once and gates every release.",
     "Certifies on Verilo's locked suite and can't see tests or answers. Disputes go to a reviewer customers accept.",
@@ -79,8 +80,8 @@ function stopsFor(sc: Scenario, name: string): Stop[] {
 }
 
 export function useStops(): Stop[] {
-  const { scenario: sc, workspace } = useApp();
-  return workspace.id === "tallowood" || workspace.id === "cobaltline" ? CLAIMS : stopsFor(sc, workspace.name);
+  const { scenario: sc, workspace, region } = useApp();
+  return workspace.id === "tallowood" || workspace.id === "cobaltline" ? claimsStops(region) : stopsFor(sc, workspace.name);
 }
 
 export function PresenterGuide() {

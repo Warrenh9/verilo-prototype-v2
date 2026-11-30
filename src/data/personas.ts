@@ -15,10 +15,10 @@ export interface Workspace { id: WorkspaceId; name: string; short: string; kind:
 /** One fictional customer per use case, each a full walkthrough, plus the vendor's own workspace. */
 export const workspaces: Record<WorkspaceId, Workspace> = {
   tallowood: { id: "tallowood", name: "Tallowood Mutual Insurance", short: "TMI", kind: "Insurer", useCase: "Insurance claims" },
-  saltbush: { id: "saltbush", name: "Saltbush Bank", short: "SB", kind: "Retail bank", useCase: "Customer service and hardship" },
-  ironbark: { id: "ironbark", name: "Ironbark Bank", short: "IB", kind: "Retail bank", useCase: "Home-loan assessment" },
-  wattle: { id: "wattle", name: "Wattle Business Bank", short: "WBB", kind: "Business bank", useCase: "KYC and onboarding" },
-  riverbend: { id: "riverbend", name: "Riverbend Mutual Bank", short: "RMB", kind: "Mutual bank", useCase: "Complaints handling" },
+  saltbush: { id: "saltbush", name: "Sawgrass Bank", short: "SG", kind: "Retail bank", useCase: "Customer service and hardship" },
+  ironbark: { id: "ironbark", name: "Ironwood Bank", short: "IB", kind: "Retail bank", useCase: "Mortgage underwriting" },
+  wattle: { id: "wattle", name: "Bluestem Business Bank", short: "BBB", kind: "Business bank", useCase: "KYC and onboarding" },
+  riverbend: { id: "riverbend", name: "Riverbend Federal Credit Union", short: "RFCU", kind: "Credit union", useCase: "Complaints handling" },
   cobaltline: { id: "cobaltline", name: "Cobaltline (vendor)", short: "CL", kind: "AI agent vendor", useCase: "Vendor certification" },
 };
 export const customerWorkspaces: WorkspaceId[] = ["tallowood", "saltbush", "ironbark", "wattle", "riverbend"];

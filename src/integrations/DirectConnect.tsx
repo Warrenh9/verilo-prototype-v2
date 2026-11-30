@@ -29,7 +29,7 @@ const RESPONSE_MAP = `// Your API response  →  Verilo answer
 {
   "covered":     "$.decision.covered",      // boolean
   "settlement":  "$.decision.amount",       // decimal string, AUD
-  "action":      "$.decision.next_step",    // pay | refer_senior_assessor | request_info | decline
+  "action":      "$.decision.next_step",    // pay | refer_senior_adjuster | request_info | decline
   "reasoning":   "$.explanation",           // judged by reviewer agents
   "citations":   "$.clauses[*]"
 }`;

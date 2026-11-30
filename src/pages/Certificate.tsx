@@ -8,8 +8,8 @@ import { sd } from "../lib/demoClock";
 /** Shareable certificate page (verilo.au/cert/cobaltline-claimdesk-5-0 in production). */
 export function CertificatePage() {
   const nav = useNavigate();
-  const { certifiedV5 } = useApp();
-  const v = certifiedV5 ? { model: "Model 5.0", snap: "model-5.0-2026-10-14", to: sd("30 Nov 2027") } : { model: "Model 4.1", snap: "model-4.1-2026-03-02", to: sd("15 Feb 2027") };
+  const { certifiedV5, region } = useApp();
+  const v = certifiedV5 ? { model: "Model 5.0", snap: "model-5.0-2026-10-14", to: sd("Nov 30, 2027") } : { model: "Model 4.1", snap: "model-4.1-2026-03-02", to: sd("Feb 15, 2027") };
   return (
     <div className="min-h-screen bg-bg-subtle py-10">
       <div className="mx-auto max-w-[720px] px-6">
@@ -24,7 +24,7 @@ export function CertificatePage() {
             { k: "Model family", v: "Family C" },
             { k: "Suite", v: "Verilo home claims standard suite (locked)" },
             { k: "Disputed cases reviewed by", v: "An independent audit firm accepted by Cobaltline's customers" },
-            { k: "Evidence", v: "Hosted in Australia; replayable evidence pack available to customers" },
+            { k: "Evidence", v: `${region.hosting}; replayable evidence pack available to customers` },
           ]} />
           <p className="mt-6 rounded-md bg-bg-subtle p-4 text-[13px]">
             This certificate means the agent passed Verilo's locked standard suite on this version. It is independent assurance on a fixed suite, not a certification of safety or a guarantee.

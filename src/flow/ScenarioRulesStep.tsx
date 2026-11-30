@@ -120,7 +120,7 @@ export function ScenarioRulesStep() {
           <KeyValue items={[
             { k: "Status", v: <StatusPill tone="brand" icon={ShieldCheck}>Signed</StatusPill> },
             { k: "Signed by", v: card.signer },
-            { k: "Date", v: new Date(card.signedAt!).toLocaleString("en-AU", { timeZone: "Australia/Sydney", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZoneName: "short" }) },
+            { k: "Date", v: new Date(card.signedAt!).toLocaleString("en-US", { timeZone: "America/New_York", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZoneName: "short" }) },
             { k: <Term explain="A fingerprint of the card, its text, the signer and the time. Any change to the card gives a different fingerprint, so nobody can quietly edit a signed card.">Fingerprint (SHA-256)</Term>, v: card.hash ?? "computing…", mono: true },
           ]} />
         ) : (

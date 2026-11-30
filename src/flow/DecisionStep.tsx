@@ -11,6 +11,8 @@ import type { CaseRow } from "./decisionCases";
 import { decisionHeadline, decisionWord, useOutcome } from "./outcome";
 import { versionsFor } from "./versions";
 import { cn } from "../lib/cn";
+import { FairnessCard, GovExportButton } from "../components/governance";
+import { tierLabel } from "../data/governance";
 
 export { decisionWord };
 const SEV: Record<string, string> = { critical: "Critical", high: "High", medium: "Medium", low: "Low" };
@@ -23,7 +25,7 @@ export function DecisionStep() {
   const [detail, setDetail] = useState(false);
   const [open, setOpen] = useState<CaseRow | null>(null);
   const [sendOpen, setSendOpen] = useState(false);
-  const { scenario: sc, agents, workspace } = useApp();
+  const { scenario: sc, agents, workspace, appetite, register } = useApp();
   const [approver, setApprover] = useState(sc.reviewers[0].name);
   const card = q.selectedCard!;
   const { rows, result, findings, input } = useOutcome();
@@ -61,12 +63,14 @@ export function DecisionStep() {
                 : <>Score <b>{result.score}</b> out of 100, likely between {result.displayRange[0]} and {result.displayRange[1]}{detail && <> (bootstrap 95% CI <Mono>{result.ciDetail[0]}–{result.ciDetail[1]}</Mono>)</>}.</>}
               {" "}This is measured evidence with a confidence range for your model validation, not a guarantee.
             </p>
+            <p className="mt-1 text-[12px] text-text-3">Measured against the {tierLabel[register[agent.id]?.tier ?? 1]} risk appetite, signed off by {appetite.signedBy} on {appetite.signedAt}.</p>
             {reject && <div className="mt-3"><Callout tone="danger" title={result.capped ? `${input.critical.failures === 1 ? "One confirmed critical error caps" : `${input.critical.failures} confirmed critical errors cap`} the score, whatever the other cases show.` : "The change did not pass."}>{rejectText}</Callout></div>}
             {insufficient && <div className="mt-3"><Callout tone="info" title="Verilo won't give a verdict on evidence it can't stand behind.">{failedGate?.detail} {sc.meaning[0]}</Callout></div>}
             <div className="mt-4 flex flex-wrap items-center gap-2">
               <Button variant="primary" icon={FileCheck2} onClick={() => nav("/evidence")}>Open audit log</Button>
               <Button icon={FileDown} onClick={() => nav("/report")}>Download board report</Button>
               <Button icon={Send} onClick={() => setSendOpen(true)}>Send to nominated approver</Button>
+              <GovExportButton />
             </div>
             {sc.simulate && (
               <div className="mt-4 rounded-lg border border-border bg-bg-subtle px-4 py-3">
@@ -126,6 +130,8 @@ export function DecisionStep() {
         <NonInferiorityChart detail={detail} diff={result.nonInferiority.diffPp} lower={result.nonInferiority.lowerPp} se={result.nonInferiority.sePp} margin={result.nonInferiority.marginPp} />
         <div className="mt-3 text-[13px]">On the same {input.pairs.n.toLocaleString()} cases, {v.current.label} got <b className="tnum">{input.pairs.currentPassCandidateFail}</b> right that {v.candidate.label} got wrong, and {v.candidate.label} got <b className="tnum">{input.pairs.currentFailCandidatePass}</b> right that {v.current.label} got wrong. {pairsWord}{detail && <> McNemar p = <Mono>{result.nonInferiority.pValue.toFixed(2)}</Mono>.</>}</div>
       </Card>
+
+      <FairnessCard />
 
       <Card title="Cases" padded={false} actions={<span className="text-[12px] text-text-3">Sample of {rows.length} from {input.pairs.n.toLocaleString()} · checked against the answer key in code</span>}>
         <DataTable<CaseRow> rows={rows} rowKey={(r) => r.id} onRowClick={setOpen} pageSize={12}

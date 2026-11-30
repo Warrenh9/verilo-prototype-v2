@@ -11,22 +11,22 @@ import { settleClaim } from "../engine/settlement";
 import type { RuleCard, RuleField, Source } from "../engine/types";
 import { cn } from "../lib/cn";
 
-const fmt$ = (s: string) => "$" + Number(s).toLocaleString("en-AU", { minimumFractionDigits: 2 });
-const ACTION: Record<string, string> = { pay: "pay", refer_senior_assessor: "refer to senior assessor", request_info: "request information", decline: "decline" };
+const fmt$ = (s: string) => "$" + Number(s).toLocaleString("en-US", { minimumFractionDigits: 2 });
+const ACTION: Record<string, string> = { pay: "pay", refer_senior_adjuster: "refer to senior adjuster", request_info: "request information", decline: "decline" };
 
 function cardRows(c: RuleCard): { label: string; value: string; field?: RuleField; source?: Source }[] {
   const flood = c.exclusions.find((e) => e.cause === "flood");
   return [
     { label: "Covered events", value: c.coveredEvents.filter((e) => e !== "flood" || !flood || flood.deletedBy).join(", ").replace(/_/g, " "), source: flood?.deletedBy },
     { label: "Exclusions", value: c.exclusions.filter((e) => !e.deletedBy).map((e) => e.cause.replace(/_/g, " ")).join(", ") || "none", source: c.exclusions.find((e) => !e.deletedBy)?.source },
-    { label: "Basic excess", value: fmt$(c.basicExcess), field: "basicExcess", source: c.sources.basicExcess },
-    { label: "Flood excess", value: c.floodExcess ? fmt$(c.floodExcess) : "n/a", field: "floodExcess", source: c.sources.floodExcess },
-    { label: "Excess rule", value: "highest single per event", field: "excessRule", source: c.sources.excessRule },
-    { label: "Building limit", value: c.safetyNetPct === "0" ? "sum insured" : `sum insured + ${c.safetyNetPct}% safety net`, field: "buildingLimit", source: c.sources.buildingLimit },
-    { label: "Excess order", value: c.excessAfterLimits ? "after limits" : "before limits", field: "excessOrder", source: c.sources.excessOrder },
-    { label: "Jewellery per item", value: c.jewelleryItemLimit ? fmt$(c.jewelleryItemLimit) : "—", field: "jewelleryItemLimit", source: c.sources.jewelleryItemLimit },
-    { label: "Temporary accommodation", value: `${c.tempAccomPct}% of SI, ≤ ${c.tempAccomMonths} months`, field: "tempAccom", source: c.sources.tempAccom },
-    { label: "Referral", value: `above ${fmt$(c.referralThreshold)} → senior assessor`, field: "referralThreshold", source: c.sources.referralThreshold },
+    { label: "Basic deductible", value: fmt$(c.basicDeductible), field: "basicDeductible", source: c.sources.basicDeductible },
+    { label: "Flood deductible", value: c.floodDeductible ? fmt$(c.floodDeductible) : "n/a", field: "floodDeductible", source: c.sources.floodDeductible },
+    { label: "Deductible rule", value: "highest single per event", field: "deductibleRule", source: c.sources.deductibleRule },
+    { label: "Dwelling limit", value: c.safetyNetPct === "0" ? "limit" : `limit + ${c.safetyNetPct}% extended replacement cost`, field: "buildingLimit", source: c.sources.buildingLimit },
+    { label: "Deductible order", value: c.deductibleAfterLimits ? "after limits" : "before limits", field: "deductibleOrder", source: c.sources.deductibleOrder },
+    { label: "Jewelry per item", value: c.jewelryItemLimit ? fmt$(c.jewelryItemLimit) : "—", field: "jewelryItemLimit", source: c.sources.jewelryItemLimit },
+    { label: "Additional living expenses", value: `${c.tempAccomPct}% of dwelling limit, ≤ ${c.tempAccomMonths} months`, field: "tempAccom", source: c.sources.tempAccom },
+    { label: "Referral", value: `above ${fmt$(c.referralThreshold)} → senior adjuster`, field: "referralThreshold", source: c.sources.referralThreshold },
     { label: "Missing quote or proof", value: "request before deciding", field: "missingInfo", source: c.sources.missingInfo },
   ];
 }
@@ -138,7 +138,7 @@ export function RulesStep() {
           <KeyValue items={[
             { k: "Status", v: <StatusPill tone="brand" icon={ShieldCheck}>Signed</StatusPill> },
             { k: "Signed by", v: sc.signer },
-            { k: "Date", v: new Date(sc.signedAt!).toLocaleString("en-AU", { timeZone: "Australia/Sydney", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZoneName: "short" }) },
+            { k: "Date", v: new Date(sc.signedAt!).toLocaleString("en-US", { timeZone: "America/New_York", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZoneName: "short" }) },
             { k: <Term explain="A SHA-256 fingerprint of the card, its text, the signer and the time. Any change to the card gives a different hash.">SHA-256</Term>, v: sc.hash ?? "computing…", mono: true },
           ]} />
         ) : (

@@ -9,7 +9,7 @@ import { sd } from "../lib/demoClock";
 export const P = (family: Family, reason: string, clause: string): Vote => ({ family, verdict: "pass", reason, clause });
 export const F = (family: Family, reason: string, clause: string): Vote => ({ family, verdict: "fail", reason, clause });
 
-export const aud = (n: number) => "$" + n.toLocaleString("en-AU", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+export const aud = (n: number) => "$" + n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 /** Sub-scores in the standard six areas; labels can be tailored to the use case. */
 export function subScores(labels: [string, string, string, string, string, string], v: [number, number, number, number, number, number], n: [number, number, number, number, number, number]): SubScore[] {
@@ -63,20 +63,20 @@ export function standardLedger(o: {
 }) {
   return (commitment: string, scoreHash: string): LedgerInput[] => [
     { type: "Rule card signed", at: o.signedAt, payload: { ruleCard: o.ruleCard, text: o.ruleText, signer: o.signer } },
-    { type: "Seed committed", at: sd("2026-11-12T09:02:11+11:00"), payload: { commitment } },
-    { type: "Suite generated", at: sd("2026-11-12T09:02:40+11:00"), payload: { cases: o.cases, critical: o.critical, high: o.high, trapTypes: o.trapTypes } },
-    { type: "Run started", at: sd("2026-11-12T09:03:05+11:00"), payload: { run: o.runId, current: o.current, candidate: o.candidate, harness: "real-world actions blocked" } },
-    { type: "Reviewer votes recorded", at: sd("2026-11-12T11:48:30+11:00"), payload: { votes: o.votes, families: o.families, excluded: o.excluded } },
-    { type: "Nominated review", at: sd("2026-11-12T12:20:04+11:00"), payload: { cases: o.nominated, reviewers: o.reviewers, veriloStaffInvolved: false } },
-    { type: "Score computed", at: sd("2026-11-12T12:21:00+11:00"), payload: { scoreHash } },
+    { type: "Seed committed", at: sd("2026-11-12T09:02:11-05:00"), payload: { commitment } },
+    { type: "Suite generated", at: sd("2026-11-12T09:02:40-05:00"), payload: { cases: o.cases, critical: o.critical, high: o.high, trapTypes: o.trapTypes } },
+    { type: "Run started", at: sd("2026-11-12T09:03:05-05:00"), payload: { run: o.runId, current: o.current, candidate: o.candidate, harness: "real-world actions blocked" } },
+    { type: "Reviewer votes recorded", at: sd("2026-11-12T11:48:30-05:00"), payload: { votes: o.votes, families: o.families, excluded: o.excluded } },
+    { type: "Nominated review", at: sd("2026-11-12T12:20:04-05:00"), payload: { cases: o.nominated, reviewers: o.reviewers, veriloStaffInvolved: false } },
+    { type: "Score computed", at: sd("2026-11-12T12:21:00-05:00"), payload: { scoreHash } },
   ];
 }
 
-/** Run history rows. Dates are written against the scripted 12 Nov 2026 run day and shifted to today. */
+/** Run history rows. Dates are written against the scripted Nov 12, 2026 run day and shifted to today. */
 export function runRows(agentScores: [string, RunType, Trigger, string, Run["decision"], number, string][]): Run[] {
   return agentScores.map(([agent, type, trigger, iso, decision, score, versions], i) => ({
     id: sd(`run_${iso}_${agent.slice(0, 2).toLowerCase()}${String(i + 10)}`), agent, type, trigger,
-    started: sd(new Date(iso + "T00:00:00Z").toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })),
+    started: sd(new Date(iso + "T00:00:00Z").toLocaleDateString("en-US", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })),
     iso: sd(iso), status: "Complete", decision, score, versions,
   }));
 }

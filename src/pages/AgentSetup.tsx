@@ -10,7 +10,7 @@ const WAYS = [
   { icon: GitBranch, title: "Config repository or upload", body: "For in-house agents. Link the Git repository that holds the prompts and tool definitions, or upload an export (JSON or YAML)." },
 ];
 
-/** What shapes the agent's behaviour, and how Verilo takes it in. */
+/** What shapes the agent's behavior, and how Verilo takes it in. */
 export function AgentSetup({ agent: a }: { agent: Agent }) {
   const { persona } = useApp();
   const toast = useToast();
@@ -57,7 +57,7 @@ export function AgentSetup({ agent: a }: { agent: Agent }) {
 
   return (
     <div className="space-y-6">
-      <Callout tone="info" title="Why this matters">An agent's behaviour comes from more than its model. Its instructions, tools, knowledge and memory all shape the answer, and a change to any of them can change the outcome. Verilo captures each one, uses them in testing, and watches them for changes.</Callout>
+      <Callout tone="info" title="Why this matters">An agent's behavior comes from more than its model. Its instructions, tools, knowledge and memory all shape the answer, and a change to any of them can change the outcome. Verilo captures each one, uses them in testing, and watches them for changes.</Callout>
       <div className="flex flex-wrap items-center gap-3 text-[13px] text-text-3"><StatusPill tone="success" icon={ShieldCheck}>Synced</StatusPill>Through {p.syncedVia} · last synced {p.lastSynced}</div>
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">

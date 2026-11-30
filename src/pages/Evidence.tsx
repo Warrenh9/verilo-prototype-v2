@@ -5,14 +5,13 @@ import { Badge, Button, Callout, Card, KeyValue, Mono, PageHeader, SkeletonRows,
 import { useApp } from "../context/AppContext";
 import { buildEvidencePack, downloadJson, replayScoreHash, runInputFor, type EvidencePack } from "../lib/evidencePack";
 import { verifyLedger, verifySeed, type EntryCheck, type LedgerEntry } from "../engine/hash";
-import { standardsMapping } from "../data/evidence";
 import { cn } from "../lib/cn";
 import { useOutcome, decisionWord } from "../flow/outcome";
 import { versionsFor } from "../flow/versions";
 import { useQualify } from "../context/QualifyContext";
 
 const TAMPER_INDEX = 4;
-const fmt = (iso: string) => new Date(iso).toLocaleString("en-AU", { timeZone: "Australia/Sydney", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+const fmt = (iso: string) => new Date(iso).toLocaleString("en-US", { timeZone: "America/New_York", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
 
 interface Replay { chainOk: boolean; firstBroken: number | null; seedOk: boolean; scoreHash: string; identical: boolean }
 type P = Record<string, unknown>;
@@ -32,6 +31,8 @@ function readOut(e: LedgerEntry, pack: EvidencePack, people: string): { title: s
       what: `The current version (${p.current}) and the candidate (${p.candidate}) answered the same cases. Real-world actions were blocked.`, recorded: "Run number and the exact version of each agent" };
     case "Reviewer votes recorded": return { title: "AI reviewers checked the reasoning", who: "AI reviewer panel",
       what: `${Number(p.votes).toLocaleString()} reviews from ${list(p.families)} reviewer agents. ${p.excluded} was left out so the agent's own model family never marks its own work.`, recorded: "Every review and which model family gave it" };
+    case "Fairness pairs checked": return { title: "Like cases were checked for like outcomes", who: "Verilo (automatic)",
+      what: `${p.pairs} matched pairs where only one protected trait changed (${(p.attributes as string[]).join(", ")}). The outcome changed in ${p.outcomeChanged} of them.`, recorded: "Every pair, both answers and whether the outcome changed" };
     case "Nominated review": return { title: "People settled what the AI reviewers couldn't", who: list(p.reviewers),
       what: `${p.cases} cases went to reviewers ${people} nominated (${list(p.reviewers)}). No Verilo staff were involved.`, recorded: "Each person's decision and when they made it" };
     case "Score computed": return { title: "The score was worked out", who: "Verilo (automatic)",
@@ -42,7 +43,7 @@ function readOut(e: LedgerEntry, pack: EvidencePack, people: string): { title: s
 
 export function EvidencePage() {
   const nav = useNavigate();
-  const { persona, scenario: sc, workspace, agents } = useApp();
+  const { persona, scenario: sc, workspace, agents, region } = useApp();
   const q = useQualify();
   const { simulated } = useOutcome();
   const [pack, setPack] = useState<EvidencePack | null>(null);
@@ -88,7 +89,7 @@ export function EvidencePage() {
           <div><div className="text-[12px] text-text-3">What was tested</div><span className="text-[13px] text-text">{agent.name}: {v.current.label} → {v.candidate.label}</span></div>
           <div><div className="text-[12px] text-text-3">Decision</div>{pack ? <StatusPill tone={pack.result.decision === "Reject" ? "danger" : pack.result.decision === "Approve" ? "success" : pack.result.decision === "Insufficient evidence" ? "info" : "warning"}>{decisionWord[pack.result.decision]} · {pack.result.score}</StatusPill> : "…"}</div>
           <div><div className="text-[12px] text-text-3">Sealed</div><span className="text-[13px] text-text">{pack ? fmt(pack.ledger[pack.ledger.length - 1].at) : "…"} · copy sent to {workspace.name}</span></div>
-          <div><div className="text-[12px] text-text-3">Stored in</div><span className="text-[13px] text-text">Australia</span></div>
+          <div><div className="text-[12px] text-text-3">Stored in</div><span className="text-[13px] text-text">{region.stored}</span></div>
         </div>
       </Card>
 
@@ -179,7 +180,7 @@ export function EvidencePage() {
       {tab === "standards" && (
         <div className="space-y-6">
           <Callout tone="info">Illustrative mapping of the pages in this record to each standard's requirement areas. Clause-level references are confirmed with your compliance team at onboarding.</Callout>
-          {standardsMapping.map((s) => (
+          {region.standards.map((s) => (
             <Card key={s.standard} title={s.standard} padded={false}>
               <table className="w-full text-[13px]">
                 <thead className="bg-bg-subtle text-left text-text-3"><tr><th className="h-10 px-4 font-medium">Requirement area</th><th className="px-4 font-medium">Supporting evidence</th></tr></thead>

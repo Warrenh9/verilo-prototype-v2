@@ -6,7 +6,7 @@ import type { DetectSource, Schedule } from "./types";
  * (or a webhook) that compares what it finds with the last recorded fingerprint and opens a "detected change".
  */
 export function standardSources(o: { modelProvider: string; vendor?: string; policyStore: string; regulator: string; agent: string }): DetectSource[] {
-  const today = sd("12 Nov 2026");
+  const today = sd("Nov 12, 2026");
   return [
     { id: "model", category: "Model and vendor", name: `${o.modelProvider} model notices`, connectedVia: "Public deprecation pages and model-list API",
       how: "Reads the model provider's published release and retirement pages and its list of available models every day, and matches them against the exact model each agent is pinned to.",
@@ -32,7 +32,7 @@ export function standardSources(o: { modelProvider: string; vendor?: string; pol
     { id: "memory", category: "Agent setup", name: "Memory settings", connectedVia: "Verilo Connect plug-in",
       how: "Compares what the agent remembers, for how long and who it is shared with. A change here can leak one customer's details into another's conversation.",
       frequency: "Daily", lastChecked: `${today}, 06:00`, status: "Watching" },
-    { id: "fingerprint", category: "Behaviour", name: "Nightly fingerprint test", connectedVia: "Verilo test harness",
+    { id: "fingerprint", category: "Behavior", name: "Nightly fingerprint test", connectedVia: "Verilo test harness",
       how: "Runs the same 50 cases every night. If the answers move when nobody announced a change, something changed silently, so Verilo raises it.",
       frequency: "Nightly", lastChecked: `${today}, 02:00`, status: "Watching" },
   ];

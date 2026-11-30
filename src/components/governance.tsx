@@ -1,0 +1,94 @@
+import { useState } from "react";
+import { Check, Scale, Send } from "lucide-react";
+import { Button, Card, CodeBlock, Modal, StatusPill, useToast } from "./ui";
+import { useApp } from "../context/AppContext";
+import { fairnessFor, flipPct, govPlatforms, tierLabel, type Tier } from "../data/governance";
+import { scoreRun } from "../engine/scorer";
+import { cn } from "../lib/cn";
+
+export function TierPill({ tier }: { tier: Tier }) {
+  return <StatusPill tone={tier === 1 ? "danger" : tier === 2 ? "warning" : "neutral"}>{tierLabel[tier]}</StatusPill>;
+}
+
+/** Counterfactual fairness: matched pairs that change only one protected trait. Part of every suite. */
+export function FairnessCard({ compact }: { compact?: boolean }) {
+  const { scenario: sc, appetite, register } = useApp();
+  const f = fairnessFor(sc);
+  const tier = register[sc.primaryAgentId]?.tier ?? 1;
+  const limit = appetite.values[tier].maxFairnessFlipPct;
+  const pct = flipPct(f);
+  const within = pct <= limit;
+  const tone = f.flips === 0 ? "success" : within ? "warning" : "danger";
+  return (
+    <Card title={<span className="inline-flex items-center gap-2"><Scale className="size-4" aria-hidden />Fairness: do like cases get like outcomes?</span>}
+      actions={<StatusPill tone={tone}>{f.flips === 0 ? "No outcome changed" : `${f.flips} of ${f.pairs} changed`}</StatusPill>}>
+      <p className="text-[13px] text-text-2">
+        {f.pairs} matched pairs in this run: the same case twice, with only one protected trait changed. The answer key is identical for both, so any change in outcome is a fairness finding. {f.note}
+      </p>
+      {!compact && (
+        <>
+          <div className="mt-3 flex flex-wrap gap-1.5">{f.attributes.map((a) => <span key={a} className="rounded-full border border-border px-2 py-0.5 text-[12px] text-text-2">{a}</span>)}</div>
+          {f.flipCases && (
+            <table className="mt-3 w-full text-[13px]">
+              <thead className="text-left text-text-3"><tr><th className="pb-1 font-medium">Pair</th><th className="pb-1 font-medium">Only change</th><th className="pb-1 font-medium">Outcome</th></tr></thead>
+              <tbody>{f.flipCases.map((c) => <tr key={c.pair} className="border-t border-border"><td className="py-2 font-mono text-[12px]">{c.pair}</td><td className="py-2">{c.changed}</td><td className="py-2">{c.outcome}</td></tr>)}</tbody>
+            </table>
+          )}
+          <p className="mt-3 text-[12px] text-text-3">
+            Outcome changed in {pct.toFixed(1)}% of pairs. Risk appetite for {tierLabel[tier]}: at most {limit}%{within ? ", so this is within appetite" : ", so this is outside appetite and needs a decision"}. Proxies such as ZIP code are tested as well as the traits themselves.
+          </p>
+        </>
+      )}
+    </Card>
+  );
+}
+
+/** Push the register entry, decision, conditions and evidence to a GRC or AI governance platform. */
+export function GovExportButton({ size = "md", label = "Send to governance platform" }: { size?: "sm" | "md"; label?: string }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Button size={size} icon={Send} onClick={() => setOpen(true)}>{label}</Button>
+      <GovExportModal open={open} onClose={() => setOpen(false)} />
+    </>
+  );
+}
+
+export function GovExportModal({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const { scenario: sc, agents, register, decisions, region, logGov } = useApp();
+  const toast = useToast();
+  const [pick, setPick] = useState("servicenow");
+  const agent = agents.find((a) => a.id === sc.primaryAgentId)!;
+  const reg = register[agent.id];
+  const r = scoreRun(sc.run);
+  const f = fairnessFor(sc);
+  const payload = {
+    system: { inventoryId: reg?.inventoryId, name: agent.name, vendor: agent.vendor, purpose: reg?.purpose, riskTier: reg?.tier, accountableExecutive: reg?.executive },
+    validation: { run: sc.runMeta.id, versions: sc.qualificationRun.versions, decision: r.decision, score: r.score, range: r.displayRange, conditions: r.conditions },
+    fairness: { pairs: f.pairs, outcomeChanged: f.flips, attributes: f.attributes },
+    openItems: decisions.filter((d) => d.status === "Open" || d.status === "Active").map((d) => ({ kind: d.kind, title: d.title, owner: d.owner, due: d.due })),
+    evidence: { pack: sc.runMeta.evidencePack, standards: region.standards.map((s) => s.standard), replayable: true },
+  };
+  const p = govPlatforms.find((x) => x.id === pick)!;
+  const send = () => {
+    onClose();
+    logGov(p.id === "file" ? `Governance export downloaded for ${agent.name}` : `Sent ${agent.name} register entry, decision and evidence to ${p.name}`);
+    toast({ tone: "success", title: p.id === "file" ? "Export downloaded" : `Sent to ${p.name}`, body: p.id === "file" ? "verilo-governance-export.json" : `${p.how}. A link back to the audit log is included.` });
+  };
+  return (
+    <Modal open={open} onClose={onClose} title="Send to your governance platform" width={640}
+      footer={<><Button onClick={onClose}>Cancel</Button><Button variant="primary" icon={pick === "file" ? undefined : Send} onClick={send}>{pick === "file" ? "Download" : `Send to ${p.name.split(" ")[0]}`}</Button></>}>
+      <p className="mb-3 text-[13px] text-text-3">Verilo does the independent testing; your governance platform stays the system of record. Each send updates the same record, so there's no re-keying.</p>
+      <div role="radiogroup" aria-label="Destination" className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+        {govPlatforms.map((g) => (
+          <button key={g.id} role="radio" aria-checked={pick === g.id} onClick={() => setPick(g.id)}
+            className={cn("rounded-lg border p-3 text-left", pick === g.id ? "border-brand bg-brand-tint" : "border-border hover:bg-bg-muted")}>
+            <div className="flex items-center justify-between gap-2 text-[14px] font-medium text-text">{g.name}{pick === g.id && <Check className="size-4 text-brand-ink" aria-hidden />}</div>
+            <div className="mt-0.5 text-[12px] text-text-3">{g.how}</div>
+          </button>
+        ))}
+      </div>
+      <div className="mt-4"><CodeBlock code={JSON.stringify(payload, null, 2)} caption="What gets sent" /></div>
+    </Modal>
+  );
+}

@@ -12,7 +12,7 @@ export interface Person { name: string; title: string }
 /** A presenter-guide stop. */
 export interface Stop { path: string; title: string; points: string[]; workspace?: WorkspaceId }
 
-/** What shapes an agent's behaviour, captured so the checks know what the agent was told. */
+/** What shapes an agent's behavior, captured so the checks know what the agent was told. */
 export interface AgentProfile {
   syncedVia: string;
   lastSynced: string;
@@ -26,7 +26,7 @@ export interface AgentProfile {
 
 export interface DetectSource {
   id: string;
-  category: "Model and vendor" | "Rules and policies" | "Agent setup" | "Behaviour";
+  category: "Model and vendor" | "Rules and policies" | "Agent setup" | "Behavior";
   name: string;
   how: string;
   connectedVia: string;

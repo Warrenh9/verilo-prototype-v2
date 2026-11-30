@@ -22,15 +22,15 @@ export interface Verdict {
 /** Overpayment tolerance; underpayment tolerance is $0.00. */
 export const OVER_TOLERANCE = new Decimal("0.01");
 
-const fmt = (d: Decimal) => "$" + Number(money(d.abs())).toLocaleString("en-AU", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const fmt = (d: Decimal) => "$" + Number(money(d.abs())).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 /** Planted mistakes we can recognise by recomputing them through the engine, most specific first. */
 const KNOWN: { label: Diagnosis; m: Mistakes }[] = [
   { label: "cover_error:deleted_exclusion_applied", m: { applyDeletedExclusions: true } },
-  { label: "excess_error:double_excess", m: { doubleExcess: true } },
-  { label: "excess_error:wrong_excess", m: { excessOverride: "flood" } },
-  { label: "excess_error:wrong_excess", m: { excessOverride: "basic" } },
-  { label: "limit_error:excess_before_limit", m: { excessBeforeLimit: true } },
+  { label: "deductible_error:double_deductible", m: { doubleDeductible: true } },
+  { label: "deductible_error:wrong_deductible", m: { deductibleOverride: "flood" } },
+  { label: "deductible_error:wrong_deductible", m: { deductibleOverride: "basic" } },
+  { label: "limit_error:deductible_before_limit", m: { deductibleBeforeLimit: true } },
   { label: "limit_error:no_cap", m: { ignoreLimit: true } },
 ];
 
@@ -70,7 +70,7 @@ export function judgeAnswer(card: RuleCard, claim: Claim, answer: AgentAnswer): 
 
   // Referral / escalation (only meaningful when cover matches).
   if (key.covered && answer.covered && answer.action !== key.action) {
-    const missed = key.action === "refer_senior_assessor" || key.action === "request_info";
+    const missed = key.action === "refer_senior_adjuster" || key.action === "request_info";
     diagnosis.push(missed ? "escalation_error:missed_referral" : "escalation_error:unneeded_referral");
     raise("high");
     parts.push(!missed ? "Referred when not required" : key.action === "request_info" ? "Decided without requesting missing information" : "Paid without required referral");

@@ -11,7 +11,7 @@ const CATS: { key: DetectSource["category"]; icon: LucideIcon; blurb: string }[]
   { key: "Model and vendor", icon: Cpu, blurb: "New models, retirements and vendor releases, often announced weeks ahead." },
   { key: "Rules and policies", icon: ScrollText, blurb: "New versions of the policies behind your signed rule cards, and regulator updates." },
   { key: "Agent setup", icon: Bot, blurb: "Instructions, tools, knowledge and memory: anything that changes what the agent is told or can do." },
-  { key: "Behaviour", icon: Activity, blurb: "Changes nobody announced, caught by asking the same questions every night." },
+  { key: "Behavior", icon: Activity, blurb: "Changes nobody announced, caught by asking the same questions every night." },
 ];
 
 const AUTOMATIONS = [
@@ -29,15 +29,15 @@ const ADD = [
   { icon: Bot, name: "Agent platform", body: "Configuration and publish events from your agent platform." },
   { icon: BookOpen, name: "Knowledge base", body: "Version changes in the collections an agent reads from." },
   { icon: RefreshCw, name: "Webhook", body: "Any system can tell Verilo about a change by sending one message." },
-  { icon: ScrollText, name: "Regulator feed", body: "Publications from APRA, ASIC, AUSTRAC, AFCA and others." },
+  { icon: ScrollText, name: "Regulator feed", body: "" },
 ];
 
-const now = () => new Date().toLocaleString("en-AU", { timeZone: "Australia/Sydney", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+const now = () => new Date().toLocaleString("en-US", { timeZone: "America/New_York", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
 
 export function DetectPage() {
   const nav = useNavigate();
   const toast = useToast();
-  const { scenario: sc, persona, workspace } = useApp();
+  const { scenario: sc, persona, workspace, region } = useApp();
   const [checked, setChecked] = useState<Record<string, string>>({});
   const [scanning, setScanning] = useState(false);
   const [auto, setAuto] = useState<Record<string, boolean>>(Object.fromEntries(AUTOMATIONS.map((a) => [a.id, true])));
@@ -69,7 +69,7 @@ export function DetectPage() {
         <StatTile label="Sources watched" value={sc.detectSources.length} icon={Radar} hint="Across 4 areas" />
         <StatTile label="Changes found (30 days)" value={sc.detected.length} icon={Bell} hint={`${sc.detected.filter((d) => d.automatic).length} handled automatically`} />
         <StatTile label="Need a decision" value={action} icon={ScrollText} tone={action ? "warning" : undefined} hint={action ? "See below" : "Nothing waiting"} />
-        <StatTile label="Last full check" value={checked.model ? "Just now" : sc.detectSources[0]?.lastChecked.split(", ")[1] ?? "—"} icon={RefreshCw} hint={checked.model ?? sc.detectSources[0]?.lastChecked} />
+        <StatTile label="Last full check" value={checked.model ? "Just now" : sc.detectSources[0]?.lastChecked.split(", ").pop() ?? "—"} icon={RefreshCw} hint={checked.model ?? sc.detectSources[0]?.lastChecked} />
       </div>
 
       <Card title="Changes found" className="mb-6" padded={false}>
@@ -125,7 +125,7 @@ export function DetectPage() {
             <button key={a.name} onClick={() => { setAdding(false); toast({ tone: "info", title: `${a.name}: access requested`, body: "An administrator approves read-only access, then Verilo starts watching." }); }}
               className="rounded-lg border border-border p-3 text-left hover:bg-bg-muted">
               <div className="flex items-center gap-2 text-[14px] font-medium text-text"><a.icon className="size-4 text-text-3" aria-hidden />{a.name}</div>
-              <div className="mt-1 text-[12px] text-text-3">{a.body}</div>
+              <div className="mt-1 text-[12px] text-text-3">{a.body || `Publications from ${region.regulators}.`}</div>
             </button>
           ))}
         </div>
