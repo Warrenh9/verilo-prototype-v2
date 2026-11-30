@@ -1,7 +1,6 @@
 import type { Agent } from "./agents";
 import type { Scenario } from "../scenarios/types";
 import type { RegionId } from "./regions";
-import { scoreRun } from "../engine/scorer";
 import { sd } from "../lib/demoClock";
 
 /* ---------------- AI register ---------------- */
@@ -78,37 +77,47 @@ export const fairnessFor = (sc: Scenario): Fairness => FAIRNESS[sc.id] ?? FAIRNE
 export const flipPct = (f: Fairness) => (f.flips / f.pairs) * 100;
 
 /* ---------------- Decisions, conditions, exceptions and risk acceptances ---------------- */
-export type DecisionKind = "Qualification decision" | "Routine test" | "Condition" | "Exception" | "Risk acceptance";
+export type DecisionKind = "Qualification decision" | "Condition" | "Exception" | "Risk acceptance";
 export type DecisionStatus = "Open" | "Met" | "Overdue" | "Active" | "Expired" | "Closed";
 export interface DecisionItem {
   id: string; kind: DecisionKind; agent: string; title: string; detail: string;
   owner: string; approvedBy?: string; date: string; due?: string; status: DecisionStatus; evidence?: string;
+  /** The Detect change this settles, if any. */
+  changeId?: string;
+  /** How Verilo enforces a condition, and what it has seen so far. */
+  enforcement?: { how: string; seen: string };
+  /** What lifts a condition, or what happens when a risk acceptance expires. */
+  ends?: string;
 }
+
+/** How each workspace's approval condition is enforced, rather than just written down. */
+export const enforcementFor = (sc: Scenario): { how: string; seen: string; ends: string } => ENFORCE[sc.id] ?? {
+  how: "Verilo Connect tags every matching case and routes it to your human review queue before the agent can act.",
+  seen: "No matching cases yet", ends: "Lifts automatically when the targeted re-test on the same trap type passes twice in a row.",
+};
+const ENFORCE: Record<string, { how: string; seen: string; ends: string }> = {
+  tallowood: { how: "Verilo Connect tells ClaimDesk to hold any claim missing a repair quote or proof of ownership and send it to the nominated reviewers' queue. settle_claim is blocked for those claims until a person approves.", seen: "37 claims held and checked by a person since approval; 2 corrected", ends: "Lifts after 60 days if the weekly re-tests on trap E2 pass every time. Otherwise it stays on and the owner is told." },
+  cobaltline: { how: "Verilo Connect holds claims missing a quote or proof of ownership for a person to check.", seen: "37 claims held since approval", ends: "Lifts after 60 days if trap E2 re-tests pass." },
+  riverbend: { how: "Verilo Connect tells Resolve to log every message from an attorney, housing counselor or power of attorney as a complaint and assign it to a triage officer. The agent can't reply on its own to those messages.", seen: "12 representative messages routed to a person since approval", ends: "Lifts after 60 days if the weekly re-tests on trap C3 pass every time." },
+};
 
 export function seedDecisions(sc: Scenario): DecisionItem[] {
   const agent = sc.agents.find((a) => a.id === sc.primaryAgentId)!;
-  const r = scoreRun(sc.run);
-  const run = sc.qualificationRun;
-  const out: DecisionItem[] = [
-    { id: "d_main", kind: "Qualification decision", agent: agent.name, title: `${run.versions}: ${run.decision}`, detail: sc.meaning[0] ?? "",
-      owner: sc.people.policyOwner.name, approvedBy: run.decision === "Insufficient evidence" ? undefined : sc.people.modelRisk.name, date: run.started, status: run.decision === "Insufficient evidence" ? "Open" : "Closed", evidence: sc.runMeta.evidencePack },
-    ...r.conditions.map((c, i): DecisionItem => ({ id: `d_cond${i}`, kind: "Condition", agent: agent.name, title: "Condition on approval", detail: c, owner: agent.owner,
-      approvedBy: sc.people.modelRisk.name, date: run.started, due: sd("Jan 11, 2027"), status: "Open", evidence: sc.runMeta.evidencePack })),
-  ];
   const other = sc.agents.find((a) => a.id !== sc.primaryAgentId) ?? agent;
   const ex = EXAMPLES[sc.id] ?? EXAMPLES.tallowood;
+  const out: DecisionItem[] = [];
   out.push({ id: "d_hist", kind: "Condition", agent: other.name, title: ex.condition.title, detail: ex.condition.detail,
-    owner: other.owner, approvedBy: sc.people.modelRisk.name, date: sd("Nov 1, 2026"), due: sd("Dec 15, 2026"), status: "Open", evidence: `ep_${sd("2026-11-01")}_m${sc.id.slice(0, 2)}` });
+    owner: other.owner, approvedBy: sc.people.modelRisk.name, date: sd("Nov 1, 2026"), due: sd("Dec 15, 2026"), status: "Open", evidence: `ep_${sd("2026-11-01")}_m${sc.id.slice(0, 2)}`,
+    enforcement: { how: ex.condition.how ?? "Verilo Connect routes matching cases to a person before the agent can act.", seen: ex.condition.seen ?? "Checked nightly: routing is on" }, ends: "Lifts when the next monthly refresh passes on the same trap type." });
   out.push({ id: "d_risk", kind: "Risk acceptance", agent: ex.risk.agent === "other" ? other.name : agent.name, title: ex.risk.title, detail: ex.risk.detail,
-    owner: other.owner, approvedBy: sc.people.policyOwner.name, date: sd("Nov 4, 2026"), due: sd("Jan 31, 2027"), status: "Active" });
+    owner: other.owner, approvedBy: sc.people.policyOwner.name, date: sd("Nov 4, 2026"), due: sd("Jan 31, 2027"), status: "Active",
+    ends: "On expiry the agent goes back to the full test schedule and Detect raises it again if it's still unresolved." });
   out.push({ id: "d_exc", kind: "Exception", agent: sc.agents[sc.agents.length - 1].name, title: "Weekly health check skipped once", detail: "Test environment was down for vendor maintenance. Approved as a one-off; the next check ran on schedule.",
     owner: sc.people.modelRisk.name, approvedBy: sc.people.policyOwner.name, date: sd("Oct 19, 2026"), status: "Closed" });
-  for (const [i, r] of sc.runs.filter((x) => x.decision).entries()) out.push({ id: `d_run${i}`, kind: "Routine test", agent: r.agent, title: `${r.type}: ${r.decision}${r.score ? ` (score ${r.score})` : ""}`,
-    detail: `${r.trigger === "Schedule" ? "Scheduled" : `Triggered by ${r.trigger.toLowerCase()}`} test of version ${r.versions}. No action needed unless it fails.`, owner: "Verilo (automatic)", date: r.started, status: "Closed", evidence: r.id });
   return out;
 }
 
-const EXAMPLES: Record<string, { condition: { title: string; detail: string }; risk: { agent: "primary" | "other"; title: string; detail: string } }> = {
+const EXAMPLES: Record<string, { condition: { title: string; detail: string; how?: string; seen?: string }; risk: { agent: "primary" | "other"; title: string; detail: string } }> = {
   tallowood: {
     condition: { title: "Human check on contents claims over $10,000", detail: "From the last monthly refresh: 3 jewelry sub-limit errors. Every contents claim over $10,000 gets a human check until the next refresh passes." },
     risk: { agent: "other", title: "Run without nightly fingerprints during the platform migration", detail: "The vendor's sandbox can't take nightly calls until Jan 2027. Accepted until then with weekly health checks instead of nightly." },

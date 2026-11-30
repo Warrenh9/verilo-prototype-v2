@@ -91,6 +91,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const scenario = scenarioFor(wsId);
     const d = data[wsId] ?? seed(wsId);
     const patch = (p: Partial<WorkspaceData>) => setData((all) => ({ ...all, [wsId]: { ...(all[wsId] ?? seed(wsId)), ...p } }));
+    /** Functional update so several changes in one click all land. */
+    const patchWith = (f: (cur: WorkspaceData) => Partial<WorkspaceData>) => setData((all) => { const cur = all[wsId] ?? seed(wsId); return { ...all, [wsId]: { ...cur, ...f(cur) } }; });
     const persona: Persona = wsId === "cobaltline"
       ? personas.vendorAdmin
       : {
@@ -129,8 +131,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       proposeAppetite: (v) => { setAppetite((a) => ({ ...a, pending: v ? { values: v, by: persona.name } : undefined })); if (v) log("Risk appetite change proposed"); },
       signAppetite: () => { setAppetite((a) => (a.pending ? { values: a.pending.values, signedBy: persona.title, signedAt: stamp() } : a)); log("Risk appetite thresholds changed and signed off"); },
       decisions: d.decisions,
-      addDecision: (x) => { patch({ decisions: [x, ...d.decisions] }); log(`${x.kind} recorded for ${x.agent}: ${x.title}`); },
-      updateDecision: (id, p) => { patch({ decisions: d.decisions.map((x) => (x.id === id ? { ...x, ...p } : x)) }); if (p.status) log(`${d.decisions.find((x) => x.id === id)?.kind ?? "Item"} marked ${p.status}`); },
+      addDecision: (x) => { patchWith((cur) => ({ decisions: [x, ...cur.decisions.filter((y) => y.id !== x.id)] })); log(`${x.kind} recorded for ${x.agent}: ${x.title}`); },
+      updateDecision: (id, p) => { patchWith((cur) => ({ decisions: cur.decisions.map((x) => (x.id === id ? { ...x, ...p } : x)) })); if (p.status) log(`${d.decisions.find((x) => x.id === id)?.kind ?? "Item"} marked ${p.status}`); },
       govLog,
       logGov: log,
     };

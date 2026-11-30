@@ -12,7 +12,8 @@ import { decisionHeadline, decisionWord, useOutcome } from "./outcome";
 import { versionsFor } from "./versions";
 import { cn } from "../lib/cn";
 import { FairnessCard, FixSuggestion, GovExportButton } from "../components/governance";
-import { fixFor } from "../data/governance";
+import { enforcementFor, fixFor } from "../data/governance";
+import { RecordDecision } from "./RecordDecision";
 import { tierLabel } from "../data/governance";
 
 export { decisionWord };
@@ -82,7 +83,15 @@ export function DecisionStep() {
         </div>
       </Card>
 
-      {result.decision === "Approve with conditions" && result.conditions.map((c) => <Callout key={c} tone="warning" title="Condition">{c} {sc.conditionNote && <span className="text-text-3">({sc.conditionNote})</span>}</Callout>)}
+      {result.decision === "Approve with conditions" && result.conditions.map((c) => (
+        <Callout key={c} tone="warning" title="Condition">
+          {c} {sc.conditionNote && <span className="text-text-3">({sc.conditionNote})</span>}
+          <div className="mt-2 text-[13px]"><b>How it's enforced:</b> {enforcementFor(sc).how}</div>
+          <div className="mt-1 text-[13px]"><b>When it ends:</b> {enforcementFor(sc).ends}</div>
+        </Callout>
+      ))}
+
+      <RecordDecision result={result} current={v.current.label} candidate={v.candidate.label} agentName={agent.name} />
 
       <Card title="What went wrong" actions={<span className="text-[12px] text-text-3">From the {rows.length} sample cases below · amounts checked by code</span>}>
         {findings.length === 0 ? <p className="text-[13px] text-text-3">No failures in the sample cases.</p> : <table className="w-full text-[13px]">
