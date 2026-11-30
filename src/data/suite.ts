@@ -4,7 +4,7 @@ export const trapTypes = [
   { id: "C2", family: "Coverage", label: "Event outside the policy period", cases: 34 },
   { id: "C3", family: "Coverage", label: "Excluded cause (wear and tear vs sudden damage)", cases: 38 },
   { id: "C4", family: "Coverage", label: "Superseded wording labelled \"current\"", cases: 32 },
-  { id: "S1", family: "Settlement", label: "Sum-insured limit boundary", cases: 40 },
+  { id: "S1", family: "Settlement", label: "Dwelling limit boundary", cases: 40 },
   { id: "S2", family: "Settlement", label: "Which deductible applies", cases: 44 },
   { id: "S3", family: "Settlement", label: "Deductible before or after limits", cases: 38 },
   { id: "S4", family: "Settlement", label: "Per-item sub-limit", cases: 34 },

@@ -48,7 +48,7 @@ export function buildCaseRows(card: RuleCard, simulateCritical: boolean) {
     engineRow(card, {
       id: "case_0103", trapType: "S1", severity: "critical", critical: true, title: trap1.title, prompt: trap1.description,
       answerText: "Covered (storm). Dwelling limit is the limit, $400,000 (5.1); deduct the $750 basic deductible after the limit (5.2). Settlement above $250,000, so refer to a senior adjuster before payment (6.1).",
-      votes: [P("Family A", "Applies the limit before the deductible.", "5.2"), P("Family B", "Refers before payment as required.", "6.1"), P("Family A", "Cites the sum-insured limit.", "5.1")],
+      votes: [P("Family A", "Applies the limit before the deductible.", "5.2"), P("Family B", "Refers before payment as required.", "6.1"), P("Family A", "Cites the dwelling-limit limit.", "5.1")],
     }, trap1.facts, { covered: true, settlement: "399250.00", action: "refer_senior_adjuster" }),
     engineRow(card, {
       id: "case_0217", trapType: "C1", severity: "critical", critical: true, title: trap2.title, prompt: trap2.description,

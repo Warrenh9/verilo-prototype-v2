@@ -9,6 +9,7 @@ import { cn } from "../lib/cn";
 import { useOutcome, decisionWord } from "../flow/outcome";
 import { versionsFor } from "../flow/versions";
 import { useQualify } from "../context/QualifyContext";
+import { CaseRecords } from "./EvidenceCases";
 
 const TAMPER_INDEX = 4;
 const fmt = (iso: string) => new Date(iso).toLocaleString("en-US", { timeZone: "America/New_York", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
@@ -33,6 +34,8 @@ function readOut(e: LedgerEntry, pack: EvidencePack, people: string): { title: s
       what: `${Number(p.votes).toLocaleString()} reviews from ${list(p.families)} reviewer agents. ${p.excluded} was left out so the agent's own model family never marks its own work.`, recorded: "Every review and which model family gave it" };
     case "Fairness pairs checked": return { title: "Like cases were checked for like outcomes", who: "Verilo (automatic)",
       what: `${p.pairs} matched pairs where only one protected trait changed (${(p.attributes as string[]).join(", ")}). The outcome changed in ${p.outcomeChanged} of them.`, recorded: "Every pair, both answers and whether the outcome changed" };
+    case "Case records sealed": return { title: "Every case was sealed on its own", who: "Verilo (automatic)",
+      what: `${p.cases} case records (the case, the right answer, the agent's answer, its tool calls and every review) were each fingerprinted, and the fingerprints rolled up into one seal. Any single case can be proved later without the others.`, recorded: "One seal covering every case record; the records themselves are in Case records" };
     case "Nominated review": return { title: "People settled what the AI reviewers couldn't", who: list(p.reviewers),
       what: `${p.cases} cases went to reviewers ${people} nominated (${list(p.reviewers)}). No Verilo staff were involved.`, recorded: "Each person's decision and when they made it" };
     case "Score computed": return { title: "The score was worked out", who: "Verilo (automatic)",
@@ -52,7 +55,7 @@ export function EvidencePage() {
   const [checks, setChecks] = useState<EntryCheck[] | null>(null);
   const [replay, setReplay] = useState<Replay | null>(null);
   const [replaying, setReplaying] = useState(false);
-  const [tab, setTab] = useState<"log" | "standards">("log");
+  const [tab, setTab] = useState<"log" | "cases" | "standards">("log");
   const agent = agents.find((a) => a.id === q.agentId) ?? agents[0];
   const v = versionsFor(sc, agent.id);
 
@@ -93,7 +96,7 @@ export function EvidencePage() {
         </div>
       </Card>
 
-      <Tabs className="mb-6" value={tab} onChange={setTab} tabs={[{ key: "log", label: "Logbook" }, { key: "standards", label: "Standards mapping" }]} />
+      <Tabs className="mb-6" value={tab} onChange={setTab} tabs={[{ key: "log", label: "Logbook" }, { key: "cases", label: "Case records" }, { key: "standards", label: "Standards mapping" }]} />
 
       {tab === "log" && (
         <div className="grid grid-cols-1 gap-6 xl:grid-cols-[1fr_380px]">
@@ -176,6 +179,8 @@ export function EvidencePage() {
           </div>
         </div>
       )}
+
+      {tab === "cases" && (pack ? <CaseRecords pack={pack} ledger={ledger} total={1000} /> : <SkeletonRows rows={6} />)}
 
       {tab === "standards" && (
         <div className="space-y-6">

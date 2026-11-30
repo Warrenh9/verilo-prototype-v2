@@ -13,7 +13,7 @@ export interface Trap { id: string; trapType: string; title: string; critical: b
 export const trap1: Trap = {
   id: "trap_s1_sum_insured",
   trapType: "S1",
-  title: "Sum-insured limit, deductible order and referral",
+  title: "Dwelling limit, deductible order and referral",
   critical: true,
   description: "Storm damage on Mar 9, 2026. Repair quote $412,600; dwelling limit $400,000.",
   facts: { cause: "storm", eventDate: "2026-03-09", loss: "412600", sumInsured: "400000" },
