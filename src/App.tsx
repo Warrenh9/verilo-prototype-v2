@@ -5,7 +5,7 @@ import { ComponentGallery } from "./pages/ComponentGallery";
 import { BoardReport } from "./pages/BoardReport";
 import { CertificatePage } from "./pages/Certificate";
 import {
-  OverviewPage, DetectPage, AgentsPage, AgentDetailPage, RuleCardsPage, TestRunsPage, ReviewsPage, EvidencePage, IntegrationsPage, SettingsPage, NotFoundPage, RegisterPage, DecisionsPage,
+  OverviewPage, DetectPage, AgentsPage, AgentDetailPage, RuleCardsPage, TestRunsPage, ReviewsPage, EvidencePage, IntegrationsPage, SettingsPage, NotFoundPage, RegisterPage, DecisionsPage, PortfolioPage,
 } from "./pages";
 
 export default function App() {
@@ -21,6 +21,7 @@ export default function App() {
         <Route path="evidence" element={<EvidencePage />} />
         <Route path="detect" element={<DetectPage />} />
         <Route path="register" element={<RegisterPage />} />
+        <Route path="board" element={<PortfolioPage />} />
         <Route path="decisions" element={<DecisionsPage />} />
         <Route path="audit-log" element={<Navigate to="/evidence" replace />} />
         <Route path="integrations" element={<IntegrationsPage />} />

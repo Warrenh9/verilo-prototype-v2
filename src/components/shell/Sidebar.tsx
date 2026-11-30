@@ -1,10 +1,11 @@
 import { NavLink } from "react-router-dom";
-import { Bot, BookLock, ClipboardCheck, ClipboardList, FlaskConical, LayoutDashboard, Plug, Radar, ScrollText, Settings, ShieldCheck, UserCheck, type LucideIcon } from "lucide-react";
+import { Bot, BookLock, Presentation, ClipboardCheck, ClipboardList, FlaskConical, LayoutDashboard, Plug, Radar, ScrollText, Settings, ShieldCheck, UserCheck, type LucideIcon } from "lucide-react";
 import { cn } from "../../lib/cn";
 import { useApp } from "../../context/AppContext";
 
 export const navItems: { to: string; label: string; icon: LucideIcon }[] = [
   { to: "/", label: "Overview", icon: LayoutDashboard },
+  { to: "/board", label: "Board dashboard", icon: Presentation },
   { to: "/register", label: "AI register", icon: ClipboardList },
   { to: "/agents", label: "Connect an agent", icon: Bot },
   { to: "/rule-cards", label: "Create rule cards", icon: ScrollText },

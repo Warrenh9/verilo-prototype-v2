@@ -11,3 +11,4 @@ export { SettingsPage } from "./Settings";
 export { DetectPage } from "./Detect";
 export { RegisterPage } from "./Register";
 export { DecisionsPage } from "./Decisions";
+export { PortfolioPage } from "./Portfolio";

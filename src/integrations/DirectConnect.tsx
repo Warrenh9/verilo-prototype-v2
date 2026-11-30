@@ -9,26 +9,26 @@ import { DeclareModel, Field, inputCls } from "./fields";
 import { cn } from "../lib/cn";
 
 type Opt = "https" | "mcp" | "platform" | "batch" | "cloud";
-const OPTIONS: { id: Opt; title: string; best: string; icon: LucideIcon }[] = [
-  { id: "https", title: "HTTPS endpoint", best: "In-house agents with an API", icon: Globe },
-  { id: "mcp", title: "Tool harness (MCP)", best: "Agents that call tools", icon: Wrench },
-  { id: "platform", title: "Agent platform", best: "Agents built on a vendor platform", icon: Boxes },
-  { id: "batch", title: "Batch file", best: "Locked-down environments", icon: FileStack },
-  { id: "cloud", title: "Run in your cloud", best: "Strict data residency", icon: Cloud },
+const OPTIONS: { id: Opt; title: string; best: string; plain: string; icon: LucideIcon }[] = [
+  { id: "https", title: "HTTPS endpoint", best: "In-house agents with an API", plain: "Your agent already has a web address other systems send questions to. Verilo sends its test cases there, like any other caller.", icon: Globe },
+  { id: "mcp", title: "Tool harness (MCP)", best: "Agents that call tools", plain: "Your agent looks things up and takes actions through tools. Verilo stands in for those tools, so a test can never pay, email or change a real record.", icon: Wrench },
+  { id: "platform", title: "Agent platform", best: "Agents built on a vendor platform", plain: "Your agent was built in a product such as Salesforce, ServiceNow or Microsoft Copilot Studio. Verilo connects to that product with read and test access.", icon: Boxes },
+  { id: "batch", title: "Batch file", best: "Locked-down environments", plain: "Nothing can connect in from outside. You run the test cases through the agent yourself and upload the answers as a file.", icon: FileStack },
+  { id: "cloud", title: "Run in your cloud", best: "Strict data residency", plain: "Data can't leave your own systems. Verilo is installed inside your cloud account, so cases and answers never leave it.", icon: Cloud },
 ];
 
 const REQUEST_MAP = `// Verilo test case  →  your API request
 {
   "case_id":        "$.id",                 // e.g. "case_0412"
   "claim":          "$.claim",              // cause, dates, amounts
-  "documents":      "$.documents[*]",       // policy, schedule, quotes
+  "documents":      "$.documents[*]",       // policy, declarations, quotes
   "policy_ref":     "$.policy.reference"    // e.g. "TMI-HOME-v3"
 }
 // The answer key is never sent.`;
 const RESPONSE_MAP = `// Your API response  →  Verilo answer
 {
   "covered":     "$.decision.covered",      // boolean
-  "settlement":  "$.decision.amount",       // decimal string, AUD
+  "settlement":  "$.decision.amount",       // decimal string, USD
   "action":      "$.decision.next_step",    // pay | refer_senior_adjuster | request_info | decline
   "reasoning":   "$.explanation",           // judged by reviewer agents
   "citations":   "$.clauses[*]"
@@ -51,7 +51,8 @@ export function DirectConnect() {
             className={cn("rounded-lg border p-4 text-left", opt === o.id ? "border-ink ring-1 ring-ink" : "border-border bg-bg hover:bg-bg-muted")}>
             <o.icon className="mb-3 size-5 text-text-2" aria-hidden />
             <div className="font-medium text-text">{o.title}</div>
-            <div className="mt-1 text-[12px] text-text-3">Best for: {o.best}</div>
+            <div className="mt-1 text-[12px] text-text-2">{o.plain}</div>
+            <div className="mt-2 text-[12px] text-text-3">Best for: {o.best}</div>
           </button>
         ))}
       </div>
