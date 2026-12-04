@@ -1,11 +1,12 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Boxes, Cloud, FileStack, Globe, Wrench, ArrowLeft, Download, Upload, FlaskConical, type LucideIcon } from "lucide-react";
-import { Badge, Button, Callout, Card, CodeBlock, Mono, StatusPill, useToast } from "../components/ui";
+import { Button, Callout, Card, CodeBlock, Mono, StatusPill, useToast } from "../components/ui";
 import { ConnectionTest } from "../components/domain";
 import { useApp } from "../context/AppContext";
 import type { Agent, AgentSource } from "../data/agents";
 import { DeclareModel, Field, inputCls } from "./fields";
+import { PlatformCatalog, PlatformLogo } from "./platforms";
 import { cn } from "../lib/cn";
 
 type Opt = "https" | "mcp" | "platform" | "batch" | "cloud";
@@ -40,11 +41,27 @@ const TOOLS = [
   { name: "post_payment", does: "Would pay the member", stub: "STUBBED · records only, never pays" },
 ];
 
-export function DirectConnect() {
+export function DirectConnect({ onExit }: { onExit?: () => void }) {
   const [opt, setOpt] = useState<Opt | null>(null);
   const nav = useNavigate();
+  const cur = OPTIONS.find((o) => o.id === opt);
+  if (cur) return (
+    <div className="space-y-5">
+      <Button variant="ghost" size="sm" icon={ArrowLeft} onClick={() => setOpt(null)}>All ways to connect</Button>
+      <div className="flex items-start gap-3">
+        <span className="rounded-lg border border-border bg-bg-subtle p-2.5"><cur.icon className="size-5 text-text-2" aria-hidden /></span>
+        <div><h3 className="text-[18px] font-semibold text-text">{cur.title}</h3><p className="max-w-2xl text-[13px] text-text-3">{cur.plain}</p></div>
+      </div>
+      {opt === "https" && <HttpsWizard />}
+      {opt === "mcp" && <McpWizard />}
+      {opt === "platform" && <PlatformWizard />}
+      {opt === "batch" && <BatchWizard />}
+      {opt === "cloud" && <CloudWizard />}
+    </div>
+  );
   return (
     <div className="space-y-6">
+      {onExit && <div><BackLink onClick={onExit} /><h2 className="mt-3 text-[16px]">Connect an agent</h2></div>}
       <div className="grid grid-cols-1 gap-3 md:grid-cols-3 xl:grid-cols-5">
         {OPTIONS.map((o) => (
           <button key={o.id} onClick={() => setOpt(o.id)} aria-pressed={opt === o.id}
@@ -59,11 +76,6 @@ export function DirectConnect() {
       <Callout tone="info" title="Pre-connected Sandbox agent" action={<Button size="sm" icon={FlaskConical} onClick={() => nav("/agents/sandbox?tab=connection")}>Open sandbox</Button>}>
         Runs in your browser, so a demo never depends on network access.
       </Callout>
-      {opt === "https" && <HttpsWizard />}
-      {opt === "mcp" && <McpWizard />}
-      {opt === "platform" && <PlatformWizard />}
-      {opt === "batch" && <BatchWizard />}
-      {opt === "cloud" && <CloudWizard />}
     </div>
   );
 }
@@ -153,30 +165,7 @@ function McpWizard() {
 
 function PlatformWizard() {
   const save = useSave();
-  const [tile, setTile] = useState<string | null>(null);
-  const [name, setName] = useState("Policy Servicing Agent");
-  const [m, setM] = useState({ family: "", version: "" });
-  const [tested, setTested] = useState(false);
-  return (
-    <Card title="Agent platform">
-      <div className="mb-4 grid grid-cols-1 gap-3 md:grid-cols-3">
-        {["Platform A", "Platform B", "Platform C"].map((p) => (
-          <button key={p} onClick={() => setTile(p)} aria-pressed={tile === p} className={cn("rounded-lg border p-4 text-left", tile === p ? "border-ink ring-1 ring-ink" : "border-border hover:bg-bg-muted")}>
-            <Boxes className="mb-2 size-5 text-text-3" aria-hidden /><div className="font-medium text-text">{p}</div>
-            <Badge className="mt-2">via implementation partner</Badge>
-          </button>
-        ))}
-      </div>
-      {tile && (
-        <>
-          <Field label="Agent name"><input className={inputCls} value={name} onChange={(e) => setName(e.target.value)} /></Field>
-          <div className="mt-4"><DeclareModel value={m} onChange={setM} /></div>
-          <div className="mt-4"><ConnectionTest onDone={() => setTested(true)} /></div>
-          <SaveBar ok={valid(name, m)} tested={tested} onSave={() => save(name, `${tile} · via implementation partner`, "Platform", m)} />
-        </>
-      )}
-    </Card>
-  );
+  return <PlatformCatalog onSave={(name, connection, m) => save(name, connection, "Platform", m)} />;
 }
 
 function BatchWizard() {
@@ -204,17 +193,58 @@ function BatchWizard() {
   );
 }
 
+const CLOUDS = [
+  { id: "aws", label: "Amazon Web Services", abbr: "AWS", color: "#232F3E", ink: "#FF9900", regions: ["us-east-1 (N. Virginia)", "us-east-2 (Ohio)", "us-west-2 (Oregon)"], account: "AWS account ID", accountEx: "4417-0092-1180", net: "VPC ID", netEx: "vpc-0a91c3e7", models: ["Amazon Bedrock in this account"], tpl: "CloudFormation stack" },
+  { id: "azure", label: "Microsoft Azure", abbr: "AZ", color: "#0078D4", ink: "#fff", regions: ["East US 2", "Central US", "West US 3"], account: "Subscription ID", accountEx: "9b1f…-c2e0", net: "Virtual network", netEx: "vnet-ai-prod", models: ["Azure AI Foundry in this subscription"], tpl: "Bicep template" },
+  { id: "gcp", label: "Google Cloud", abbr: "GC", color: "#1A73E8", ink: "#fff", regions: ["us-central1 (Iowa)", "us-east4 (Virginia)"], account: "Project ID", accountEx: "tallowood-ai", net: "VPC network", netEx: "ai-prod-vpc", models: ["Vertex AI in this project"], tpl: "Terraform module" },
+];
+
 function CloudWizard() {
   const toast = useToast();
+  const [cloud, setCloud] = useState(CLOUDS[0]);
+  const [region, setRegion] = useState(CLOUDS[0].regions[0]);
+  const [account, setAccount] = useState(CLOUDS[0].accountEx);
+  const [net, setNet] = useState(CLOUDS[0].netEx);
+  const [state, setState] = useState<"idle" | "template" | "checking" | "live">("idle");
+  const pick = (c: typeof CLOUDS[number]) => { setCloud(c); setRegion(c.regions[0]); setAccount(c.accountEx); setNet(c.netEx); setState("idle"); };
+  const tpl = cloud.id === "aws" ? `aws cloudformation create-stack \\
+  --stack-name verilo-runner \\
+  --template-url https://install.verilo.example/aws/runner-2026.11.yaml \\
+  --parameters ParameterKey=VpcId,ParameterValue=${net} \\
+               ParameterKey=ReviewerModels,ParameterValue=bedrock \\
+  --capabilities CAPABILITY_NAMED_IAM --region ${region.split(" ")[0]}` : cloud.id === "azure" ? `az deployment group create \\
+  --resource-group rg-verilo-runner \\
+  --template-uri https://install.verilo.example/azure/runner-2026.11.json \\
+  --parameters vnetName=${net} reviewerModels=azure-ai-foundry` : `module "verilo_runner" {
+  source          = "verilo/runner/google"
+  version         = "2026.11.0"
+  project_id      = "${account}"
+  region          = "${region.split(" ")[0]}"
+  network         = "${net}"
+  reviewer_models = "vertex-ai"
+}`;
   return (
-    <Card title="Run in your cloud">
-      <p className="text-[13px]">For strict data residency, Verilo's runner is deployed in your own cloud account. Cases, agent answers and checking stay inside your boundary; only hashes and scores leave for the evidence ledger.</p>
-      <ul className="mt-3 space-y-1 text-[13px] text-text-2">
-        <li>• Same harness, stubs and checking code as hosted Verilo</li>
-        <li>• Reviewer-agent calls go through your approved model endpoints</li>
-        <li>• Evidence packs replay identically</li>
-      </ul>
-      <Button className="mt-4" variant="primary" onClick={() => toast({ tone: "success", title: "Setup requested", body: "A Verilo engineer will contact your platform team" })}>Request setup</Button>
+    <Card title="Install the Verilo runner in your cloud">
+      <p className="mb-4 text-[13px] text-text-3">Test cases, agent answers and checking stay inside your account. Only fingerprints, scores and the sealed audit record leave for Verilo. Reviewer AIs run through the models already approved in your cloud.</p>
+      <div className="mb-4 grid grid-cols-1 gap-3 md:grid-cols-3">
+        {CLOUDS.map((c) => (
+          <button key={c.id} onClick={() => pick(c)} aria-pressed={cloud.id === c.id} className={cn("flex items-center gap-3 rounded-lg border p-3 text-left", cloud.id === c.id ? "border-ink ring-1 ring-ink" : "border-border hover:bg-bg-subtle")}>
+            <PlatformLogo abbr={c.abbr} color={c.color} ink={c.ink} size={36} /><span className="font-medium text-text">{c.label}</span>
+          </button>
+        ))}
+      </div>
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <Field label={cloud.account}><input className={inputCls + " font-mono"} value={account} onChange={(e) => setAccount(e.target.value)} /></Field>
+        <Field label="Region" hint="Data stays in this region."><select className={inputCls} value={region} onChange={(e) => setRegion(e.target.value)}>{cloud.regions.map((r) => <option key={r}>{r}</option>)}</select></Field>
+        <Field label={cloud.net} hint="The runner gets a private subnet and no public address."><input className={inputCls + " font-mono"} value={net} onChange={(e) => setNet(e.target.value)} /></Field>
+        <Field label="Models for the reviewer AIs"><select className={inputCls}>{cloud.models.map((x) => <option key={x}>{x}</option>)}</select></Field>
+      </div>
+      <div className="mt-5 flex flex-wrap gap-2">
+        <Button variant="primary" onClick={() => setState("template")} disabled={!account || !net}>Generate {cloud.tpl}</Button>
+        {state !== "idle" && <Button onClick={() => { setState("checking"); setTimeout(() => { setState("live"); toast({ tone: "success", title: "Runner connected", body: `${cloud.label} · ${region}` }); }, 1600); }} loading={state === "checking"} disabled={state === "live"}>Check the deployment</Button>}
+      </div>
+      {state !== "idle" && <div className="mt-4"><CodeBlock code={tpl} caption={`${cloud.tpl} · run by your platform team`} /></div>}
+      {state === "live" && <div className="mt-3"><StatusPill tone="success">Runner healthy in {region} · version 2026.11 · no public endpoint</StatusPill><p className="mt-2 text-[12px] text-text-3">Now connect agents as usual. They are reached from inside your account.</p></div>}
     </Card>
   );
 }

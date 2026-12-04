@@ -154,12 +154,14 @@ const EXAMPLES: Record<string, { condition: { title: string; detail: string; how
 
 /* ---------------- Send to your governance platform ---------------- */
 export const govPlatforms = [
-  { id: "servicenow", name: "ServiceNow IRM / AI Control Tower", how: "Creates or updates the AI system record and attaches the evidence pack" },
-  { id: "archer", name: "Archer (RSA)", how: "Updates the model inventory record and the validation finding" },
-  { id: "onetrust", name: "OneTrust AI Governance", how: "Updates the AI inventory entry and assessment" },
-  { id: "holistic", name: "Holistic AI", how: "Pushes test results and fairness evidence to the system record" },
-  { id: "credo", name: "Credo AI", how: "Attaches evidence to the use case's policy pack" },
-  { id: "file", name: "Download JSON", how: "Open format: register entry, decision, conditions and evidence hashes" },
+  { id: "servicenow", name: "ServiceNow IRM / AI Control Tower", how: "Creates or updates the AI system record and attaches the evidence pack", abbr: "SN", color: "#032D42", ink: "#81B5A1", record: "AI system (sn_ai_system)", url: "https://tallowood.service-now.com" },
+  { id: "archer", name: "Archer (RSA)", how: "Updates the model inventory record and the validation finding", abbr: "AR", color: "#7A1F2B", ink: "#fff", record: "Model inventory application", url: "https://tallowood.archerirm.us" },
+  { id: "onetrust", name: "OneTrust AI Governance", how: "Updates the AI inventory entry and assessment", abbr: "OT", color: "#2F7D32", ink: "#fff", record: "AI inventory: AI system", url: "https://app.onetrust.com/tallowood" },
+  { id: "ibm", name: "IBM watsonx.governance", how: "Updates the AI use case and attaches the factsheet evidence", abbr: "IBM", color: "#0F62FE", ink: "#fff", record: "AI use case", url: "https://dataplatform.cloud.ibm.com" },
+  { id: "validmind", name: "ValidMind", how: "Attaches the test results to the model's validation report", abbr: "VM", color: "#1E1E3F", ink: "#FFC857", record: "Model: validation report", url: "https://app.prod.validmind.ai" },
+  { id: "holistic", name: "Holistic AI", how: "Pushes test results and fairness evidence to the system record", abbr: "HA", color: "#111827", ink: "#fff", record: "AI system", url: "https://app.holisticai.com" },
+  { id: "credo", name: "Credo AI", how: "Attaches evidence to the use case's policy pack", abbr: "CA", color: "#4B2DBB", ink: "#fff", record: "Use case: policy pack", url: "https://app.credo.ai" },
+  { id: "file", name: "Download JSON", how: "Open format: register entry, decision, conditions and evidence hashes", abbr: "{}", color: "#E5E7EB", ink: "#111", record: "File", url: "" },
 ];
 
 /* ---------------- Rulebook templates and reusable answer-key engines (the scale story) ---------------- */
