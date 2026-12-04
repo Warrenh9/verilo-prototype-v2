@@ -3,7 +3,7 @@ import { Check, FlaskConical, Scale, Send, Wrench } from "lucide-react";
 import { Button, Card, CodeBlock, KeyValue, Modal, StatusPill, useToast } from "./ui";
 import { decisionWord } from "../flow/outcome";
 import { useApp } from "../context/AppContext";
-import { fairnessFor, fixFor, flipPct, govPlatforms, tierLabel, type Tier } from "../data/governance";
+import { fairnessFor, fixFor, flipPct, govPlatforms, STAGES, tierLabel, type Tier } from "../data/governance";
 import { sd } from "../lib/demoClock";
 import { scoreRun } from "../engine/scorer";
 import { cn } from "../lib/cn";
@@ -145,5 +145,23 @@ export function FixSuggestion({ trap, finding }: { trap: string; finding: string
       </div>
       {state === "done" && <p className="mt-2 text-[12px] text-text-3">Targeted re-test against a copy of the agent with the change applied. Apply it in your own system, then Verilo runs the full 1,000-case comparison before you decide.</p>}
     </div>
+  );
+}
+
+/** A condition's loop: the owner changes the agent, Verilo detects it, re-tests it, and it's met. */
+export function ConditionTrack({ stage, compact }: { stage: number; compact?: boolean }) {
+  if (compact) return <StatusPill tone={stage === 3 ? "success" : stage === 0 ? "warning" : "info"}>{STAGES[stage]}</StatusPill>;
+  return (
+    <ol className="flex flex-wrap items-center gap-1.5 text-[12px]" aria-label={`Progress: ${STAGES[stage]}`}>
+      {STAGES.map((s, i) => (
+        <li key={s} className="flex items-center gap-1.5">
+          <span className={cn("inline-flex items-center gap-1 rounded-full border px-2 py-0.5",
+            i < stage || stage === 3 ? "border-transparent bg-success-bg text-success" : i === stage ? "border-brand-ink font-medium text-brand-ink" : "border-border text-text-3")}>
+            {(i < stage || stage === 3) && <Check className="size-3" aria-hidden />}{s}
+          </span>
+          {i < STAGES.length - 1 && <span className="text-text-3" aria-hidden>→</span>}
+        </li>
+      ))}
+    </ol>
   );
 }

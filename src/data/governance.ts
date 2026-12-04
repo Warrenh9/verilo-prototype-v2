@@ -84,21 +84,31 @@ export interface DecisionItem {
   owner: string; approvedBy?: string; date: string; due?: string; status: DecisionStatus; evidence?: string;
   /** The Detect change this settles, if any. */
   changeId?: string;
-  /** How Verilo enforces a condition, and what it has seen so far. */
+  /** How a condition or control is put in place (by the customer, never by Verilo), and what Verilo Live has seen since. */
   enforcement?: { how: string; seen: string };
+  /** Where a condition is in its loop: 0 waiting for the owner's change, 1 change detected, 2 re-testing, 3 re-test passed. */
+  stage?: 0 | 1 | 2 | 3;
+  /** The change the owner made to meet the condition, once Detect has found it. */
+  fixChange?: { what: string; detected: string; source: string };
   /** What lifts a condition, or what happens when a risk acceptance expires. */
   ends?: string;
 }
 
+export const STAGES = ["Waiting for the change", "Change detected", "Re-testing", "Met"] as const;
+export const stageOf = (d: DecisionItem) => d.kind !== "Condition" ? undefined : d.status === "Met" ? 3 : (d.stage ?? 0);
+/** What a condition asks the owner to change, phrased for the agent's own settings. */
+export const conditionHow = (agent: string) => `${agent}'s owner adds this as a rule in the agent's own settings (its instructions, a tool setting or a routing rule). Verilo doesn't change the agent: it detects the change, re-tests it, and Verilo Live checks real decisions against it.`;
+export const conditionFix = (agent: string, title: string) => ({ what: `Routing rule added in ${agent}: ${title.charAt(0).toLowerCase()}${title.slice(1)}`, source: `${agent} settings` });
+
 /** How each workspace's approval condition is enforced, rather than just written down. */
 export const enforcementFor = (sc: Scenario): { how: string; seen: string; ends: string } => ENFORCE[sc.id] ?? {
-  how: "Verilo Connect tags every matching case and routes it to your human review queue before the agent can act.",
-  seen: "No matching cases yet", ends: "Lifts automatically when the targeted re-test on the same trap type passes twice in a row.",
+  how: "The agent's owner adds a rule in the agent's own settings that sends every matching case to your human review queue. Verilo detects that change and re-tests it.",
+  seen: "Verilo Live: no matching cases yet", ends: "Met when the re-test on the same trap type passes. Verilo Live keeps checking after that.",
 };
 const ENFORCE: Record<string, { how: string; seen: string; ends: string }> = {
-  tallowood: { how: "Verilo Connect tells ClaimDesk to hold any claim missing a repair quote or proof of ownership and send it to the nominated reviewers' queue. settle_claim is blocked for those claims until a person approves.", seen: "37 claims held and checked by a person since approval; 2 corrected", ends: "Lifts after 60 days if the weekly re-tests on trap E2 pass every time. Otherwise it stays on and the owner is told." },
-  cobaltline: { how: "Verilo Connect holds claims missing a quote or proof of ownership for a person to check.", seen: "37 claims held since approval", ends: "Lifts after 60 days if trap E2 re-tests pass." },
-  riverbend: { how: "Verilo Connect tells Resolve to log every message from an attorney, housing counselor or power of attorney as a complaint and assign it to a triage officer. The agent can't reply on its own to those messages.", seen: "12 representative messages routed to a person since approval", ends: "Lifts after 60 days if the weekly re-tests on trap C3 pass every time." },
+  tallowood: { how: "ClaimDesk's owner adds a routing rule in ClaimDesk: hold any claim missing a repair quote or proof of ownership for an adjuster before settle_claim. Verilo detects the change, re-tests it on trap E2, and Verilo Live checks every settled claim against it.", seen: "Verilo Live: 37 matching claims since approval, all checked by an adjuster; 2 corrected", ends: "Met when the re-test on trap E2 passes. Verilo Live keeps checking for 60 days after that." },
+  cobaltline: { how: "The vendor adds a rule that holds claims missing a quote or proof of ownership for a person. Verilo detects and re-tests it.", seen: "Verilo Live: 37 matching claims since approval", ends: "Met when the trap E2 re-test passes." },
+  riverbend: { how: "Resolve's owner adds a rule in Resolve: log every message from an attorney, housing counselor or power of attorney as a complaint and assign it to a triage officer. Verilo detects the change, re-tests it on trap C3, and Verilo Live checks real messages against it.", seen: "Verilo Live: 12 representative messages since approval, all routed to a person", ends: "Met when the re-test on trap C3 passes. Verilo Live keeps checking for 60 days after that." },
 };
 
 export function seedDecisions(sc: Scenario): DecisionItem[] {
@@ -108,7 +118,9 @@ export function seedDecisions(sc: Scenario): DecisionItem[] {
   const out: DecisionItem[] = [];
   out.push({ id: "d_hist", kind: "Condition", agent: other.name, title: ex.condition.title, detail: ex.condition.detail,
     owner: other.owner, approvedBy: sc.people.modelRisk.name, date: sd("Nov 1, 2026"), due: sd("Dec 15, 2026"), status: "Open", evidence: `ep_${sd("2026-11-01")}_m${sc.id.slice(0, 2)}`,
-    enforcement: { how: ex.condition.how ?? "Verilo Connect routes matching cases to a person before the agent can act.", seen: ex.condition.seen ?? "Checked nightly: routing is on" }, ends: "Lifts when the next monthly refresh passes on the same trap type." });
+    enforcement: { how: conditionHow(other.name), seen: ex.condition.seen ?? "Verilo Live: 14 matching cases since the rule went in, all sent to a person" },
+    stage: 1, fixChange: { ...conditionFix(other.name, ex.condition.title), detected: sd("Nov 10, 2026") },
+    ends: "Met when the re-test of the changed version passes. Verilo Live keeps checking after that." });
   out.push({ id: "d_risk", kind: "Risk acceptance", agent: ex.risk.agent === "other" ? other.name : agent.name, title: ex.risk.title, detail: ex.risk.detail,
     owner: other.owner, approvedBy: sc.people.policyOwner.name, date: sd("Nov 4, 2026"), due: sd("Jan 31, 2027"), status: "Active",
     ends: "On expiry the agent goes back to the full test schedule and Detect raises it again if it's still unresolved." });

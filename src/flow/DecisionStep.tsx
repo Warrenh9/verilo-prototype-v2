@@ -86,8 +86,8 @@ export function DecisionStep() {
       {result.decision === "Approve with conditions" && result.conditions.map((c) => (
         <Callout key={c} tone="warning" title="Condition">
           {c} {sc.conditionNote && <span className="text-text-3">({sc.conditionNote})</span>}
-          <div className="mt-2 text-[13px]"><b>How it's enforced:</b> {enforcementFor(sc).how}</div>
-          <div className="mt-1 text-[13px]"><b>When it ends:</b> {enforcementFor(sc).ends}</div>
+          <div className="mt-2 text-[13px]"><b>How it's put in place:</b> {enforcementFor(sc).how}</div>
+          <div className="mt-1 text-[13px]"><b>When it's met:</b> {enforcementFor(sc).ends}</div>
         </Callout>
       ))}
 

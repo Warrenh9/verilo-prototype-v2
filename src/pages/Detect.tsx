@@ -1,8 +1,9 @@
-import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import { ArrowRight, Bell, Bot, BookOpen, Cpu, FolderSync, Plus, Radar, RefreshCw, ScrollText, Activity, type LucideIcon } from "lucide-react";
 import { Button, Card, Modal, PageHeader, StatTile, StatusPill, Switch, useToast } from "../components/ui";
-import type { DecisionItem } from "../data/governance";
+import { stageOf, type DecisionItem } from "../data/governance";
+import { ConditionTrack } from "../components/governance";
 import { sd } from "../lib/demoClock";
 import { DecisionPill } from "../components/domain";
 import { useApp } from "../context/AppContext";
@@ -41,6 +42,7 @@ export function DetectPage() {
   const toast = useToast();
   const { scenario: sc, persona, workspace, region, decisions, addDecision } = useApp();
   const [accepting, setAccepting] = useState<DetectedChange | null>(null);
+  const fixes = decisions.filter((d) => d.kind === "Condition" && d.fixChange);
   const settledBy = (id: string) => decisions.find((x) => x.changeId === id && (x.status === "Active" || x.kind === "Qualification decision"));
   const [checked, setChecked] = useState<Record<string, string>>({});
   const [scanning, setScanning] = useState(false);
@@ -50,6 +52,8 @@ export function DetectPage() {
   const src = (id: string) => sc.detectSources.find((s) => s.id === id);
   const action = sc.detected.filter((d) => d.status === "Action needed" && !settledBy(d.id)).length;
   const jump = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  const { hash } = useLocation();
+  useEffect(() => { if (hash) setTimeout(() => jump(hash.slice(1)), 50); }, [hash]);
   const canEdit = persona.can.manageIntegrations;
 
   const scan = () => {
@@ -85,6 +89,23 @@ export function DetectPage() {
             onAct={d.status === "Action needed" ? () => nav(d.agent.startsWith(sc.agents.find((a) => a.id === sc.primaryAgentId)!.name) ? "/qualify/connect" : "/runs") : undefined} />)}
         </ul>
       </Card>
+
+      {fixes.length > 0 && (
+        <Card title="Changes made to meet a condition" className="mb-6 scroll-mt-20" padded={false}>
+          <div id="fixes" className="scroll-mt-20" />
+          <p className="px-4 pt-3 text-[13px] text-text-3">When a decision comes with a condition, the agent's owner makes the change in the agent's own settings. Verilo never edits the agent. It finds the change here, links it to the condition, and re-tests it.</p>
+          <ul className="mt-2">
+            {fixes.map((d) => (
+              <li key={d.id} className="flex flex-wrap items-center gap-3 border-t border-border px-4 py-3 text-[13px]">
+                <span className="min-w-0 flex-1"><span className="block font-medium text-text">{d.fixChange!.what}</span>
+                  <span className="block text-[12px] text-text-3">{d.agent} · found in {d.fixChange!.source} · {d.fixChange!.detected} · meets: {d.title === "Condition on approval" ? d.detail : d.title}</span></span>
+                <ConditionTrack compact stage={stageOf(d)!} />
+                <Button size="sm" onClick={() => nav(`/decisions?open=${d.id}`)}>See the condition</Button>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
 
       <h2 id="watched" className="mb-3 scroll-mt-20 text-[16px]">What Verilo watches</h2>
       <div className="mb-6 grid grid-cols-1 gap-6 xl:grid-cols-2">
@@ -129,7 +150,7 @@ export function DetectPage() {
       {accepting && <AcceptRisk d={accepting} onClose={() => setAccepting(null)} onSave={(x) => {
         addDecision({ id: `d_acc_${accepting.id}_${Date.now()}`, kind: "Risk acceptance", agent: accepting.agent.split(",")[0], title: `Accept: ${accepting.what}`, detail: x.why, owner: persona.name, approvedBy: persona.name,
           date: new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }), due: x.until, status: "Active", changeId: accepting.id,
-          enforcement: x.control ? { how: x.control, seen: "Switched on through Verilo Connect" } : undefined, ends: "On expiry the change comes back to Detect as Action needed, and the owner is told 14 and 3 days before." });
+          enforcement: x.control ? { how: x.control, seen: "Verilo Live checks real decisions against it" } : undefined, ends: "On expiry the change comes back to Detect as Action needed, and the owner is told 14 and 3 days before." });
         setAccepting(null); toast({ tone: "success", title: "Risk accepted", body: `Shown as accepted in Detect until ${x.until}, then raised again. Logged in Decisions and the audit log.` });
       }} />}
 
@@ -159,7 +180,7 @@ function AcceptRisk({ d, onClose, onSave }: { d: DetectedChange; onClose: () => 
       <div className="space-y-3 text-[13px]">
         <p className="text-text-2"><span className="font-medium text-text">{d.what}</span> · {d.agent}</p>
         <label className="block text-text-2">Why it's acceptable<textarea className={field} rows={3} value={why} onChange={(e) => setWhy(e.target.value)} /></label>
-        <label className="block text-text-2">Control while the risk is open (Verilo switches it on)<input className={field} value={control} onChange={(e) => setControl(e.target.value)} /></label>
+        <label className="block text-text-2">Control while the risk is open (your team puts it in place; Verilo Live checks it)<input className={field} value={control} onChange={(e) => setControl(e.target.value)} /></label>
         <label className="block text-text-2">Expires<input className={field} value={until} onChange={(e) => setUntil(e.target.value)} /></label>
         <p className="text-[12px] text-text-3">The change stays on this page, marked as accepted, so nobody loses sight of it. On expiry it comes back as Action needed. Testing keeps running on schedule in the meantime.</p>
       </div>

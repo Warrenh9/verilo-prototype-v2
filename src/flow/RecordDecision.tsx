@@ -36,19 +36,19 @@ export function RecordDecision({ result, current, candidate, agentName }: { resu
       owner: persona.name, approvedBy: persona.name, date: today, status: c.kind === "wait" ? "Open" : "Closed", evidence: sc.runMeta.evidencePack, changeId: c.kind === "wait" || c.kind === "risk" ? undefined : change?.id });
     if (c.kind === "conditions") result.conditions.forEach((text, i) => addDecision({ id: `d_qc_${sc.id}_${i}`, kind: "Condition", agent: agentName, title: "Condition on approval", detail: text,
       owner: sc.agents.find((a) => a.name === agentName)?.owner ?? persona.name, approvedBy: persona.name, date: today, due: sd("Jan 11, 2027"), status: "Open", evidence: sc.runMeta.evidencePack,
-      enforcement: { how: enf.how, seen: "Switched on just now through Verilo Connect" }, ends: enf.ends }));
+      enforcement: { how: enf.how, seen: "Verilo Live starts checking once the rule is in" }, stage: 0, ends: enf.ends }));
     if (c.kind === "risk") addDecision({ id: `d_qr_${sc.id}`, kind: "Risk acceptance", agent: agentName, title: `Switch to ${candidate} despite "${decisionWord[result.decision]}"`, detail: why || "Accepted by the accountable executive.",
       owner: persona.name, approvedBy: persona.name, date: today, due: until, status: "Active", evidence: sc.runMeta.evidencePack, changeId: change?.id,
-      enforcement: { how: "Every case on the failing trap types goes to a person before the agent acts, and Verilo re-tests weekly.", seen: "Switched on just now through Verilo Connect" },
+      enforcement: { how: "The agent's owner sends every case on the failing trap types to a person before the agent acts. Verilo re-tests weekly.", seen: "Verilo Live checks real decisions against it" },
       ends: "On expiry the change comes back to Detect as Action needed." });
-    toast({ tone: "success", title: "Decision recorded", body: c.kind === "conditions" ? "Condition switched on through Verilo Connect. Detect marks the change as decided." : "Logged in Decisions and the audit log." });
+    toast({ tone: "success", title: "Decision recorded", body: c.kind === "conditions" ? "Condition sent to the agent's owner. When they change the agent, Verilo detects it and re-tests." : "Logged in Decisions and the audit log." });
   };
 
   if (recorded) return (
     <Card title={<span className="inline-flex items-center gap-2"><Gavel className="size-4" aria-hidden />Decision recorded</span>} highlight>
       <div className="flex flex-wrap items-center gap-2 text-[14px] text-text">{recorded.title}<StatusPill tone="neutral">{recorded.date} · {recorded.approvedBy}</StatusPill></div>
       <ul className="mt-2 list-disc space-y-1 pl-5 text-[13px] text-text-2">
-        {recorded.title.startsWith("Approved with") && <li>The condition is now enforced: {enf.how}</li>}
+        {recorded.title.startsWith("Approved with") && <li>Condition sent to the owner: {enf.how} <button className="font-medium text-brand-ink hover:underline" onClick={() => nav("/decisions")}>Track it in Decisions</button></li>}
         {accepted && <li>Risk accepted until {accepted.due}. Detect shows the change as accepted, and it comes back as Action needed when it expires.</li>}
         {recorded.changeId && <li>The change in Detect is marked decided.</li>}
         {recorded.status === "Open" && <li>Detect keeps the change open until the re-run finishes.</li>}
