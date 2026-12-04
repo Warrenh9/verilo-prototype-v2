@@ -15,7 +15,7 @@ export function useTodo(): Item[] {
   const settled = (id: string) => decisions.some((x) => x.changeId === id && (x.status === "Active" || x.kind === "Qualification decision"));
   const changes: Item[] = sc.detected.filter((d) => d.status === "Action needed" && !settled(d.id)).map((d) => ({
     id: d.id, icon: Radar, tone: d.risk === "High" ? "danger" : "warning", kind: "Change found", title: d.what, sub: `${d.agent} · ${d.next}`,
-    action: "Test the change", to: d.agent.startsWith(primary) ? "/qualify/connect" : "/runs", results: "/detect" }));
+    action: "Test the change", to: d.agent.startsWith(primary) ? "/qualify/connect" : "/test", results: "/detect" }));
   const conds: Item[] = decisions.filter((d) => d.kind === "Condition" && d.status === "Open").map((d) => ({
     id: d.id, icon: ListChecks, tone: "warning", kind: "Condition", title: d.title === "Condition on approval" ? d.detail : d.title,
     sub: `${d.agent} · owner ${d.owner}${d.due ? ` · due ${d.due}` : ""}`, extra: <ConditionTrack stage={stageOf(d)!} />,

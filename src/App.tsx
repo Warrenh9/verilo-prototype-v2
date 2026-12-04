@@ -5,7 +5,7 @@ import { ComponentGallery } from "./pages/ComponentGallery";
 import { BoardReport } from "./pages/BoardReport";
 import { CertificatePage } from "./pages/Certificate";
 import {
-  OverviewPage, DetectPage, AgentsPage, AgentDetailPage, RuleCardsPage, TestRunsPage, ReviewsPage, EvidencePage, IntegrationsPage, SettingsPage, NotFoundPage, RegisterPage, DecisionsPage, PortfolioPage, TodoPage,
+  OverviewPage, DetectPage, AgentDetailPage, RuleCardsPage, TestRunsPage, ReviewsPage, EvidencePage, IntegrationsPage, SettingsPage, NotFoundPage, RegisterPage, DecisionsPage, PortfolioPage, TodoPage,
 } from "./pages";
 
 export default function App() {
@@ -14,7 +14,8 @@ export default function App() {
       <Route element={<AppLayout />}>
         <Route index element={<OverviewPage />} />
         <Route path="todo" element={<TodoPage />} />
-        <Route path="agents" element={<AgentsPage />} />
+        <Route path="agents" element={<Navigate to="/register" replace />} />
+        <Route path="test" element={<TestRunsPage />} />
         <Route path="agents/:agentId" element={<AgentDetailPage />} />
         <Route path="rule-cards" element={<RuleCardsPage />} />
         <Route path="runs" element={<TestRunsPage />} />

@@ -23,14 +23,14 @@ export function AgentDetailPage() {
   const [params] = useSearchParams();
   const [tab, setTab] = useState<Tab>((params.get("tab") as Tab) ?? "summary");
   const a = agents.find((x) => x.id === agentId);
-  if (!a) return <EmptyState title="Agent not found" action={<Button onClick={() => nav("/agents")}>Back to agents</Button>} />;
+  if (!a) return <EmptyState title="Agent not found" action={<Button onClick={() => nav("/register")}>Back to agents</Button>} />;
   const agentRuns = runs.filter((r) => r.agent === a.name);
   const pending = a.lastDecision === "Change pending";
   const v5 = certifiedV5 && a.id === "claimdesk";
 
   return (
     <>
-      <Link to="/agents" className="mb-3 inline-flex items-center gap-1 text-[13px] text-brand-ink hover:underline"><ArrowLeft className="size-4" />Your agents</Link>
+      <Link to="/register" className="mb-3 inline-flex items-center gap-1 text-[13px] text-brand-ink hover:underline"><ArrowLeft className="size-4" />AI register</Link>
       <PageHeader title={a.name} description={`${a.useCase} · ${a.vendor}`}
         actions={<>
           <StatusPill tone={decisionTone(a.source)}>{a.source}</StatusPill>

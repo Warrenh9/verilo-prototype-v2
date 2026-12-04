@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Bot, ClipboardList, ShieldAlert, UserCheck } from "lucide-react";
+import { Bot, ClipboardList, Plus, ShieldAlert, UserCheck } from "lucide-react";
 import { Button, Card, DataTable, Drawer, Mono, PageHeader, StatTile, useToast } from "../components/ui";
 import { DecisionPill } from "../components/domain";
 import { FairnessCard, GovExportButton, TierPill } from "../components/governance";
@@ -28,10 +28,10 @@ export function RegisterPage() {
   return (
     <>
       <PageHeader title="AI register" description={`Every AI agent ${workspace.name} uses, who is accountable for it and how risky it is. The risk tier decides which tests run and which risk appetite applies.`}
-        actions={<GovExportButton />} />
+        actions={<><GovExportButton /><Button variant="primary" icon={Plus} onClick={() => nav("/integrations")} disabled={!persona.can.manageIntegrations} disabledReason="Your role can't connect agents">Connect a new agent</Button></>} />
 
       <div className="mb-6 grid grid-cols-2 gap-4 xl:grid-cols-4">
-        <StatTile label="Agents registered" value={rows.length} icon={Bot} hint="Synced from Your agents" onClick={() => nav("/agents")} cta="Connect or manage agents" />
+        <StatTile label="Agents registered" value={rows.length} icon={Bot} hint="Click any agent for its setup and tests" onClick={() => nav("/integrations")} cta="Connect a new agent" />
         <StatTile label="Tier 1 · High" value={t1} icon={ShieldAlert} tone={t1 ? "warning" : undefined} hint="Decide customer outcomes" onClick={() => showTier(1)} cta="Show Tier 1 agents" />
         <StatTile label="Accountable executives" value={execs} icon={UserCheck} hint="One named owner per agent" onClick={() => setPanel("execs")} cta="See who owns what" />
         <StatTile label="Fairness pairs last run" value={f.pairs} icon={ClipboardList} hint={f.flips ? `${f.flips} changed outcome` : "No outcome changed"} onClick={() => setPanel("fairness")} cta="See fairness results" />

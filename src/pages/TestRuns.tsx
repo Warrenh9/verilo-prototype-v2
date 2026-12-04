@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { CalendarClock, Play, Plus, Zap } from "lucide-react";
 import { Button, Callout, Card, DataTable, Modal, Mono, PageHeader, ProgressBar, StatusPill, Switch, Tabs, useToast } from "../components/ui";
 import { DecisionPill } from "../components/domain";
@@ -21,7 +21,8 @@ export function TestRunsPage() {
   const toast = useToast();
   const { persona, agents, scenario: sc, schedules, setSchedules, addManualRun, region } = useApp();
   const runs = useRuns();
-  const [tab, setTab] = useState<Tab>("now");
+  const results = useLocation().pathname === "/runs";
+  const [tab, setTab] = useState<Tab>(results ? "history" : "now");
   const live = agents.filter((a) => !a.sandbox);
   const [agentId, setAgentId] = useState(sc.primaryAgentId);
   const [suiteId, setSuiteId] = useState<string>("smoke");
@@ -60,8 +61,10 @@ export function TestRunsPage() {
 
   return (
     <>
-      <PageHeader title="Test results" description="Run a test whenever you want, or let Verilo run them on a schedule and whenever a change is detected. Every run is written to the audit log." />
-      <Tabs className="mb-6" value={tab} onChange={setTab} tabs={[{ key: "now", label: "Run a test now" }, { key: "schedules", label: "Schedules", count: schedules.filter((s) => s.on).length }, { key: "history", label: "Run history", count: runs.length }]} />
+      {results
+        ? <PageHeader title="Test results" description="Every test that has run, by schedule, on a detected change or by hand. Click one to see its results. Every run is also in the audit log." />
+        : <><PageHeader title="Test an agent" description="Run a test now, or set when Verilo runs them on its own: on a schedule and whenever a change is detected." />
+          <Tabs className="mb-6" value={tab} onChange={setTab} tabs={[{ key: "now", label: "Run a test now" }, { key: "schedules", label: "Schedules", count: schedules.filter((s) => s.on).length }]} /></>}
 
       {tab === "now" && (
         <div className="grid grid-cols-1 gap-6 xl:grid-cols-[1fr_340px]">
@@ -102,7 +105,7 @@ export function TestRunsPage() {
             </div>
             {progress !== null && <div className="mt-4"><ProgressBar value={progress * 100} label="Test progress" /><div className="mt-1 text-[12px] text-text-3 tnum">{Math.round(progress * suite.cases)} of {suite.cases} cases checked</div></div>}
             {last && (
-              <div className="anim-fade mt-4"><Callout tone="success" title={`Done: ${last.agent} scored ${last.score}`} action={<Button size="sm" onClick={() => setTab("history")}>See in history</Button>}>
+              <div className="anim-fade mt-4"><Callout tone="success" title={`Done: ${last.agent} scored ${last.score}`} action={<Button size="sm" onClick={() => nav("/runs")}>See in Test results</Button>}>
                 {last.type} on {last.versions}. <DecisionPill label={last.decision!} /> Recorded in the audit log as <Mono>{last.id}</Mono>.
               </Callout></div>
             )}

@@ -9,7 +9,7 @@ export interface Section { to: string; label: string; icon: LucideIcon; pages: {
 export const sections: Section[] = [
   { to: "/", label: "Home", icon: Home, pages: [{ to: "/", label: "Overview" }, { to: "/board", label: "Board view" }] },
   { to: "/todo", label: "To do", icon: ListTodo, pages: [{ to: "/todo", label: "To do" }, { to: "/detect", label: "Changes found" }, { to: "/reviews", label: "Human review" }] },
-  { to: "/agents", label: "Agents", icon: Bot, pages: [{ to: "/agents", label: "Your agents" }, { to: "/runs", label: "Test results" }, { to: "/register", label: "AI register" }], also: ["/agents/"] },
+  { to: "/register", label: "Agents", icon: Bot, pages: [{ to: "/register", label: "AI register" }, { to: "/test", label: "Test an agent" }, { to: "/runs", label: "Test results" }], also: ["/agents"] },
   { to: "/rule-cards", label: "Rules", icon: ScrollText, pages: [{ to: "/rule-cards", label: "Your rules" }] },
   { to: "/evidence", label: "Evidence", icon: BookLock, pages: [{ to: "/evidence", label: "Audit log" }, { to: "/decisions", label: "Decisions record" }] },
   { to: "/settings", label: "Settings", icon: Settings, pages: [{ to: "/settings", label: "Settings" }, { to: "/integrations", label: "Integrations" }] },

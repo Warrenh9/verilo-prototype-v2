@@ -24,7 +24,7 @@ export function OverviewPage() {
     <>
       <PageHeader title="Home" eyebrow={sc.useCase} description={`Independent assurance for the AI agents ${workspace.name} relies on.`} />
       <div className="mb-6 grid grid-cols-2 gap-4 xl:grid-cols-4">
-        <StatTile label="Agents under assurance" value={live.length} icon={Bot} hint={pending ? `${pending} change pending` : "All up to date"} onClick={() => nav("/agents")} cta="See agents" />
+        <StatTile label="Agents under assurance" value={live.length} icon={Bot} hint={pending ? `${pending} change pending` : "All up to date"} onClick={() => nav("/register")} cta="See agents" />
         <StatTile label="Runs in the last 30 days" value={last30} icon={FlaskConical} hint="Scheduled and change-triggered" onClick={() => nav("/runs")} cta="See test results" />
         <StatTile label="Open human reviews" value={sc.reviews.length} icon={UserCheck} tone={critical ? "warning" : undefined} hint={critical ? `${critical} critical` : "None critical"} onClick={() => nav("/reviews")} cta="Open review queue" />
         {sc.change.forced
@@ -35,7 +35,7 @@ export function OverviewPage() {
       <Card className="mb-6" title="Set up in three steps" actions={<span className="text-[12px] text-text-3">How every new client starts</span>}>
         <ol className="grid grid-cols-1 gap-3 md:grid-cols-3">
           {[
-            { n: 1, t: "Connect an agent", b: "Plug-in, agent platform or an HTTPS endpoint. Live actions are blocked during tests.", to: "/agents", done: live.length > 0 },
+            { n: 1, t: "Connect an agent", b: "Plug-in, agent platform or an HTTPS endpoint. Live actions are blocked during tests.", to: "/integrations", done: live.length > 0 },
             { n: 2, t: "Pick a rulebook template", b: "Pre-filled for your use case. Verilo drafts it from your policies; your policy owner signs it.", to: "/rule-cards", done: true },
             { n: 3, t: "Run your first test", b: "Sample cases or your own past cases. Results in minutes, sealed in the audit log.", to: "/qualify/connect", done: last30 > 0 },
           ].map((x) => (
