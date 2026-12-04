@@ -20,6 +20,8 @@ export interface Platform {
   agents: { name: string; kind: string; actions: number; knowledge: number }[];
   actions: { name: string; changes: boolean }[];
   reads: string[]; model: { family: string; version: string; note: string };
+  /** How test cases reach the agent: the platform's own testing API where one exists. */
+  testRoute?: string;
 }
 
 const P = (p: Omit<Platform, "reads"> & { reads?: string[] }): Platform => ({ reads: ["Instructions and topics", "Actions and their inputs", "Knowledge sources", "Model and version"], ...p });
@@ -29,7 +31,7 @@ export const PLATFORMS: Platform[] = [
     auth: "Connected App · OAuth 2.0 JWT bearer", instanceLabel: "My Domain URL", instance: "https://tallowood.my.salesforce.com", clientLabel: "Consumer key", client: "3MVG9…verilo_harness",
     agents: [{ name: "Claims Intake Agent", kind: "Agentforce Service Agent", actions: 7, knowledge: 3 }, { name: "Policy Servicing Agent", kind: "Agentforce Service Agent", actions: 5, knowledge: 2 }, { name: "Broker Assist", kind: "Agentforce Employee Agent", actions: 4, knowledge: 1 }],
     actions: [{ name: "Look up policy (Flow)", changes: false }, { name: "Get claim documents (Apex)", changes: false }, { name: "Create case", changes: true }, { name: "Update claim status", changes: true }, { name: "Send email to customer", changes: true }],
-    model: { family: "Family B", version: "model-b-2026-08-05", note: "Read from the agent's Atlas reasoning settings" } }),
+    model: { family: "Family B", version: "model-b-2026-08-05", note: "Read from the agent's Atlas reasoning settings" }, testRoute: "Salesforce Agentforce Testing API" }),
   P({ id: "servicenow", name: "AI Agents", maker: "ServiceNow", abbr: "SN", color: "#032D42", ink: "#81B5A1", category: "Customer service and CRM", term: "AI agent",
     auth: "OAuth 2.0 · integration user", instanceLabel: "Instance URL", instance: "https://tallowood.service-now.com", clientLabel: "Client ID", client: "a1f0…verilo",
     agents: [{ name: "Complaint Triage Agent", kind: "AI Agent Studio", actions: 6, knowledge: 4 }, { name: "Hardship Assist", kind: "AI Agent Studio", actions: 3, knowledge: 2 }],
@@ -110,6 +112,7 @@ export function PlatformCatalog({ onSave }: { onSave: (name: string, connection:
                     <span className="block text-[12px] text-text-3">{p.maker}</span>
                     <span className="block font-medium text-text">{p.name}</span>
                     <span className="mt-1 block text-[12px] text-text-3">{p.auth}</span>
+                    {p.testRoute && <span className="mt-1.5 inline-block rounded-full bg-success-bg px-2 py-0.5 text-[11px] font-medium text-success">Native testing API</span>}
                   </span>
                   <ArrowRight className="mt-1 size-4 text-text-3" aria-hidden />
                 </button>
@@ -145,13 +148,13 @@ function PlatformSetup({ p, onBack, onSave }: { p: Platform; onBack: () => void;
       <div className="flex items-center gap-3">
         <PlatformLogo abbr={p.abbr} color={p.color} ink={p.ink} size={48} />
         <div><div className="text-[12px] text-text-3">{p.maker}</div><h3 className="text-[18px] font-semibold text-text">Connect {p.maker} {p.name}</h3></div>
-        <Badge className="ml-auto" tone="info">Read and invoke only</Badge>
+        <span className="ml-auto flex flex-wrap justify-end gap-2">{p.testRoute && <Badge tone="success">Uses the {p.testRoute}</Badge>}<Badge tone="info">Read and invoke only</Badge></span>
       </div>
       <div className="rounded-lg border border-border bg-bg px-5 py-4"><Stepper steps={STEPS} current={step} onSelect={go} maxReached={reach} /></div>
 
       {step === 0 && (
         <Card title={`Sign in to ${p.maker}`}>
-          <p className="mb-4 text-[13px] text-text-3">Your {p.maker} admin approves a dedicated Verilo integration user. It can read agent settings and send test conversations, nothing else.</p>
+          <p className="mb-4 text-[13px] text-text-3">Your {p.maker} admin approves a dedicated Verilo integration user. It can read agent settings and send test conversations, nothing else.{p.testRoute ? ` Test cases run through the ${p.testRoute}, ${p.maker}'s own supported route for batch testing agents.` : ""}</p>
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <Field label={p.instanceLabel}><input className={inputCls + " font-mono"} value={instance} onChange={(e) => setInstance(e.target.value)} /></Field>
             <Field label="Authentication"><input className={inputCls} value={p.auth} readOnly /></Field>
@@ -220,6 +223,7 @@ function PlatformSetup({ p, onBack, onSave }: { p: Platform; onBack: () => void;
             <div><dt className="text-text-3">{p.term[0].toUpperCase() + p.term.slice(1)}</dt><dd className="text-text">{chosen.name}</dd></div>
             <div><dt className="text-text-3">{p.instanceLabel}</dt><dd><Mono>{instance}</Mono></dd></div>
             <div><dt className="text-text-3">Model</dt><dd><Mono>{m.version}</Mono> · {m.family}</dd></div>
+            <div><dt className="text-text-3">How tests run</dt><dd className="text-text">{p.testRoute ?? "Verilo test harness, read and invoke only"}</dd></div>
           </dl>
           <ConnectionTest onDone={() => setTested(true)} />
           <div className="mt-5 flex justify-end border-t border-border pt-4">

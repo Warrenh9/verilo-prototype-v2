@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Boxes, Cloud, FileStack, Globe, Wrench, ArrowLeft, Download, Upload, FlaskConical, type LucideIcon } from "lucide-react";
-import { Button, Callout, Card, CodeBlock, Mono, StatusPill, useToast } from "../components/ui";
+import { Activity, Boxes, Cloud, FileStack, Globe, Wrench, ArrowLeft, Download, Upload, FlaskConical, type LucideIcon } from "lucide-react";
+import { Button, Callout, Card, CodeBlock, Mono, StatusPill, Switch, useToast } from "../components/ui";
 import { ConnectionTest } from "../components/domain";
 import { useApp } from "../context/AppContext";
 import type { Agent, AgentSource } from "../data/agents";
@@ -9,13 +9,14 @@ import { DeclareModel, Field, inputCls } from "./fields";
 import { PlatformCatalog, PlatformLogo } from "./platforms";
 import { cn } from "../lib/cn";
 
-type Opt = "https" | "mcp" | "platform" | "batch" | "cloud";
+type Opt = "https" | "mcp" | "platform" | "batch" | "cloud" | "otel";
 const OPTIONS: { id: Opt; title: string; best: string; plain: string; icon: LucideIcon }[] = [
   { id: "https", title: "HTTPS endpoint", best: "In-house agents with an API", plain: "Your agent already has a web address other systems send questions to. Verilo sends its test cases there, like any other caller.", icon: Globe },
   { id: "mcp", title: "Tool harness (MCP)", best: "Agents that call tools", plain: "Your agent looks things up and takes actions through tools. Verilo stands in for those tools, so a test can never pay, email or change a real record.", icon: Wrench },
   { id: "platform", title: "Agent platform", best: "Agents built on a vendor platform", plain: "Your agent was built in a product such as Salesforce, ServiceNow or Microsoft Copilot Studio. Verilo connects to that product with read and test access.", icon: Boxes },
   { id: "batch", title: "Batch file", best: "Locked-down environments", plain: "Nothing can connect in from outside. You run the test cases through the agent yourself and upload the answers as a file.", icon: FileStack },
   { id: "cloud", title: "Run in your cloud", best: "Strict data residency", plain: "Data can't leave your own systems. Verilo is installed inside your cloud account, so cases and answers never leave it.", icon: Cloud },
+  { id: "otel", title: "Activity log (OpenTelemetry)", best: "Verilo Live: checking real decisions", plain: "Your agent already records each conversation step by step in the industry-standard format. Verilo reads a copy to check real decisions, without sitting in the live path.", icon: Activity },
 ];
 
 const REQUEST_MAP = `// Verilo test case  →  your API request
@@ -57,12 +58,13 @@ export function DirectConnect({ onExit }: { onExit?: () => void }) {
       {opt === "platform" && <PlatformWizard />}
       {opt === "batch" && <BatchWizard />}
       {opt === "cloud" && <CloudWizard />}
+      {opt === "otel" && <OtelWizard />}
     </div>
   );
   return (
     <div className="space-y-6">
       {onExit && <div><BackLink onClick={onExit} /><h2 className="mt-3 text-[16px]">Connect an agent</h2></div>}
-      <div className="grid grid-cols-1 gap-3 md:grid-cols-3 xl:grid-cols-5">
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
         {OPTIONS.map((o) => (
           <button key={o.id} onClick={() => setOpt(o.id)} aria-pressed={opt === o.id}
             className={cn("rounded-lg border p-4 text-left", opt === o.id ? "border-ink ring-1 ring-ink" : "border-border bg-bg hover:bg-bg-muted")}>
@@ -245,6 +247,47 @@ function CloudWizard() {
       </div>
       {state !== "idle" && <div className="mt-4"><CodeBlock code={tpl} caption={`${cloud.tpl} · run by your platform team`} /></div>}
       {state === "live" && <div className="mt-3"><StatusPill tone="success">Runner healthy in {region} · version 2026.11 · no public endpoint</StatusPill><p className="mt-2 text-[12px] text-text-3">Now connect agents as usual. They are reached from inside your account.</p></div>}
+    </Card>
+  );
+}
+
+const SOURCES = ["OpenTelemetry Collector (your own)", "Salesforce Agentforce session tracing export", "ServiceNow trace connection", "Datadog LLM Observability (forward)", "Dynatrace (forward)", "AWS Bedrock AgentCore observability", "Azure AI Foundry tracing"];
+const SAMPLE_TRACE = `invoke_agent  ClaimDesk Agent                1.84 s
+├─ chat  model-5.0                           0.61 s
+├─ execute_tool  get_policy                  0.12 s
+├─ execute_tool  calculate_settlement        0.09 s   in: { loss: 14200, deductible: 1000 }
+├─ chat  model-5.0                           0.58 s
+└─ execute_tool  settle_claim                0.21 s   amount: 13200.00 USD  → checked by Verilo Live`;
+
+function OtelWizard() {
+  const toast = useToast();
+  const { persona } = useApp();
+  const [source, setSource] = useState(SOURCES[0]);
+  const [content, setContent] = useState(false);
+  const [sample, setSample] = useState("100% of decisions over $10,000, 10% of the rest");
+  const [got, setGot] = useState<"no" | "busy" | "yes">("no");
+  return (
+    <Card title="Send Verilo a copy of the activity log">
+      <p className="mb-4 text-[13px] text-text-3">Used by Verilo Live. Your agent keeps running exactly as it does today; Verilo only reads a copy of what happened and checks each decision against your signed rulebook. It can't slow down, block or break anything.</p>
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <Field label="Where the records come from"><select className={inputCls} value={source} onChange={(e) => setSource(e.target.value)}>{SOURCES.map((x) => <option key={x}>{x}</option>)}</select></Field>
+        <Field label="Verilo's receiving address (OTLP)" hint="Add this as an exporter. Your existing monitoring keeps working."><input className={inputCls + " font-mono"} value="https://otlp.verilo.example/v1/traces" readOnly /></Field>
+        <Field label="Ingest token"><input className={inputCls + " font-mono"} value="vlo_live_••••••••••••3f9a" readOnly /></Field>
+        <Field label="Which decisions to check"><select className={inputCls} value={sample} onChange={(e) => setSample(e.target.value)}>
+          <option>100% of decisions over $10,000, 10% of the rest</option><option>Every decision</option><option>10% of decisions</option></select></Field>
+      </div>
+      <div className="mt-4 rounded-md border border-border p-3">
+        <Switch checked={content} onChange={setContent} label={<span><span className="font-medium text-text">Include message text</span>: off by default. Verilo checks amounts, tool calls and outcomes without it. Turn on only if reviewers need the wording, with personal data redacted.</span>} />
+      </div>
+      <div className="mt-4 flex flex-wrap items-center gap-3">
+        <Button onClick={() => { setGot("busy"); setTimeout(() => setGot("yes"), 1300); }} loading={got === "busy"}>Wait for a test record</Button>
+        {got === "yes" && <StatusPill tone="success">First record received · OpenTelemetry GenAI format</StatusPill>}
+      </div>
+      {got === "yes" && <div className="mt-3"><CodeBlock code={SAMPLE_TRACE} caption="What Verilo received · one claim decision" /></div>}
+      <div className="mt-5 flex justify-end border-t border-border pt-4">
+        <Button variant="primary" disabled={got !== "yes" || !persona.can.manageIntegrations} disabledReason={!persona.can.manageIntegrations ? "Your role can't change integrations" : "Wait for a test record first"}
+          onClick={() => toast({ tone: "success", title: "Activity log connected", body: `Verilo Live now checks ${sample.toLowerCase()}.` })}>Save</Button>
+      </div>
     </Card>
   );
 }
