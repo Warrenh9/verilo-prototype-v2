@@ -8,3 +8,8 @@ export { EvidencePage } from "./Evidence";
 export { TestRunsPage } from "./TestRuns";
 export { IntegrationsPage } from "./Integrations";
 export { SettingsPage } from "./Settings";
+export { DetectPage } from "./Detect";
+export { RegisterPage } from "./Register";
+export { DecisionsPage } from "./Decisions";
+export { PortfolioPage } from "./Portfolio";
+export { TodoPage } from "./Todo";

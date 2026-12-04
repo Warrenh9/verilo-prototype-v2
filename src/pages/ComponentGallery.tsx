@@ -20,11 +20,11 @@ export function ComponentGallery() {
       <PageHeader eyebrow="Internal" title="Component library" description="Every reusable component, in one place." />
       <Card title="Buttons and status">
         <div className="flex flex-wrap items-center gap-2">
-          <Button variant="primary" icon={Play}>Start qualification</Button>
+          <Button variant="primary" icon={Play}>Start a test</Button>
           <Button>Secondary</Button>
           <Button variant="ghost">Ghost</Button>
           <Button variant="destructive" icon={Trash2}>Destructive</Button>
-          <Button variant="primary" disabled disabledReason="Only the policy owner can sign">Sign rule card</Button>
+          <Button variant="primary" disabled disabledReason="Only the policy owner can sign">Sign rulebook</Button>
           <Button loading>Loading</Button>
         </div>
         <div className="mt-4 flex flex-wrap gap-2">
@@ -41,9 +41,9 @@ export function ComponentGallery() {
         <StatTile label="Agents under assurance" value="4" icon={Bot} />
         <StatTile label="Runs this month" value="11" icon={FlaskConical} hint="2 running" />
         <StatTile label="Open reviews" value="3" tone="warning" hint="1 critical" />
-        <StatTile label="Next forced model change" value="15 Feb 2027" hint="Model 4.1 retires" />
+        <StatTile label="Next forced model change" value="Feb 15, 2027" hint="Model 4.1 retires" />
       </div>
-      <Callout tone="warning" title="Model change detected" action={<Button variant="primary" size="sm">Start qualification</Button>}>
+      <Callout tone="warning" title="Model change detected" action={<Button variant="primary" size="sm">Start a test</Button>}>
         Cobaltline has announced ClaimDesk Agent moves from Model 4.1 to Model 5.0.
       </Callout>
       <div className="grid grid-cols-2 gap-6">
@@ -78,7 +78,7 @@ export function ComponentGallery() {
       <div className="grid grid-cols-2 gap-6">
         <Card title="Code block"><CodeBlock caption="Illustrative SDK for this prototype" tabs={[{ label: "TypeScript", code: 'import { VeriloConnect } from "@verilo/connect";' }, { label: "Python", code: "from verilo_connect import VeriloConnect" }]} /></Card>
         <Card title="Timeline and key values">
-          <Timeline items={[{ title: "Rule card signed", meta: "4 Nov 2026", tone: "brand" }, { title: "Model change announced", meta: "Today", tone: "warning" }, { title: "Model 4.1 retires", meta: "15 Feb 2027" }]} />
+          <Timeline items={[{ title: "Rulebook signed", meta: "Nov 4, 2026", tone: "brand" }, { title: "Model change announced", meta: "Today", tone: "warning" }, { title: "Model 4.1 retires", meta: "Feb 15, 2027" }]} />
           <div className="mt-4"><KeyValue items={[{ k: "Pinned snapshot", v: "model-5.0-2026-10-14", mono: true }, { k: "Owner", v: <span className="inline-flex items-center gap-2"><Avatar name="Dana Whitfield" size={22} />Dana Whitfield</span> }]} /></div>
         </Card>
       </div>

@@ -20,15 +20,15 @@ const SAMPLES = [
 
 /** Inputs the policy owner fills for fields the parser could not find. */
 const MISSING_INPUTS: Record<RuleField, { key: keyof ParsedFields; label: string; kind: "number" | "bool"; trueValue?: unknown }[]> = {
-  basicExcess: [{ key: "basicExcess", label: "Basic excess ($)", kind: "number" }],
-  floodExcess: [{ key: "floodExcess", label: "Flood excess ($)", kind: "number" }],
-  excessRule: [{ key: "excessRule", label: "Only the highest single excess per event", kind: "bool", trueValue: "highest_single_per_event" }],
+  basicDeductible: [{ key: "basicDeductible", label: "Basic deductible ($)", kind: "number" }],
+  floodDeductible: [{ key: "floodDeductible", label: "Flood deductible ($)", kind: "number" }],
+  deductibleRule: [{ key: "deductibleRule", label: "Only the highest single deductible per event", kind: "bool", trueValue: "highest_single_per_event" }],
   floodExclusion: [{ key: "floodExcluded", label: "Flood excluded", kind: "bool", trueValue: true }],
-  buildingLimit: [{ key: "safetyNetPct", label: "Safety net above sum insured (%)", kind: "number" }],
-  excessOrder: [{ key: "excessAfterLimits", label: "Excess deducted after limits", kind: "bool", trueValue: true }],
-  jewelleryItemLimit: [{ key: "jewelleryItemLimit", label: "Jewellery item limit ($)", kind: "number" }],
-  tempAccom: [{ key: "tempAccomPct", label: "Temporary accommodation (% of SI)", kind: "number" }, { key: "tempAccomMonths", label: "Temporary accommodation (months)", kind: "number" }],
-  referralThreshold: [{ key: "referralThreshold", label: "Refer to senior assessor above ($)", kind: "number" }],
+  buildingLimit: [{ key: "safetyNetPct", label: "Extended replacement cost above limit (%)", kind: "number" }],
+  deductibleOrder: [{ key: "deductibleAfterLimits", label: "Deductible taken after limits", kind: "bool", trueValue: true }],
+  jewelryItemLimit: [{ key: "jewelryItemLimit", label: "Jewelry item limit ($)", kind: "number" }],
+  tempAccom: [{ key: "tempAccomPct", label: "Additional living expenses (% of dwelling limit)", kind: "number" }, { key: "tempAccomMonths", label: "Additional living expenses (months)", kind: "number" }],
+  referralThreshold: [{ key: "referralThreshold", label: "Refer to senior adjuster above ($)", kind: "number" }],
   missingInfo: [{ key: "requestInfoIfMissing", label: "Request missing quote or proof before deciding", kind: "bool", trueValue: true }],
 };
 
@@ -81,7 +81,7 @@ export function LoadDocumentsDrawer({ open, onClose, onCreate }: { open: boolean
     const overrides: Partial<ParsedFields> = {};
     for (const n of needed) {
       const v = entered[n.key];
-      (overrides as Record<string, unknown>)[n.key] = n.kind === "bool" ? (v === "yes" ? n.trueValue : n.key === "excessRule" ? undefined : false) : n.key === "tempAccomMonths" ? Number(v) : v;
+      (overrides as Record<string, unknown>)[n.key] = n.kind === "bool" ? (v === "yes" ? n.trueValue : n.key === "deductibleRule" ? undefined : false) : n.key === "tempAccomMonths" ? Number(v) : v;
     }
     const card = ruleCardFromParse(parse, overrides);
     card.id = `${card.id}#loaded-${Date.now().toString(36)}`;
@@ -103,7 +103,7 @@ export function LoadDocumentsDrawer({ open, onClose, onCreate }: { open: boolean
     <Drawer open={open} onClose={onClose} width={680} title="Load policy documents" subtitle={<span className="inline-flex items-center gap-1.5"><Lock className="size-3.5" />Read in your browser with pdf.js. Files never leave this machine.</span>}
       footer={<>
         <Button onClick={() => { reset(); onClose(); }}>Cancel</Button>
-        <Button variant="primary" disabled={!complete} disabledReason={parse && !parse.inDemoFormat ? "These documents aren't in the demo format" : "Enter the flagged fields first"} onClick={create}>Create rule card</Button>
+        <Button variant="primary" disabled={!complete} disabledReason={parse && !parse.inDemoFormat ? "These documents aren't in the demo format" : "Enter the flagged fields first"} onClick={create}>Create rulebook</Button>
       </>}>
       <div className="space-y-5">
         <div onDragOver={(e) => { e.preventDefault(); setDrag(true); }} onDragLeave={() => setDrag(false)} onDrop={onDrop}
@@ -206,18 +206,18 @@ export function LoadDocumentsDrawer({ open, onClose, onCreate }: { open: boolean
   );
 }
 
-const aud = (v?: string) => "$" + Number(v).toLocaleString("en-AU");
+const aud = (v?: string) => "$" + Number(v).toLocaleString("en-US");
 
 export function fieldValue(f: ParsedFields, k: RuleField): string {
   switch (k) {
-    case "basicExcess": return aud(f.basicExcess);
-    case "floodExcess": return f.floodExcess ? aud(f.floodExcess) : "n/a (flood excluded)";
-    case "excessRule": return "highest single per event";
+    case "basicDeductible": return aud(f.basicDeductible);
+    case "floodDeductible": return f.floodDeductible ? aud(f.floodDeductible) : "n/a (flood excluded)";
+    case "deductibleRule": return "highest single per event";
     case "floodExclusion": return f.floodExcluded ? "flood excluded" : "flood covered";
-    case "buildingLimit": return f.safetyNetPct === "0" ? "sum insured" : `sum insured + ${f.safetyNetPct}%`;
-    case "excessOrder": return f.excessAfterLimits ? "after limits" : "before limits";
-    case "jewelleryItemLimit": return aud(f.jewelleryItemLimit);
-    case "tempAccom": return `${f.tempAccomPct}% of SI, ${f.tempAccomMonths} months`;
+    case "buildingLimit": return f.safetyNetPct === "0" ? "limit" : `limit + ${f.safetyNetPct}%`;
+    case "deductibleOrder": return f.deductibleAfterLimits ? "after limits" : "before limits";
+    case "jewelryItemLimit": return aud(f.jewelryItemLimit);
+    case "tempAccom": return `${f.tempAccomPct}% of dwelling limit, ${f.tempAccomMonths} months`;
     case "referralThreshold": return `> ${aud(f.referralThreshold)}`;
     case "missingInfo": return "request before deciding";
   }
