@@ -45,13 +45,10 @@ export function TopBar() {
         <Popover open={product.open} onClose={product.close}>
           <MenuLabel>Products</MenuLabel>
           <MenuItem active onClick={product.close} hint={<Check className="size-4" />}>
-            <div>Qualify</div><div className="text-[12px] font-normal text-text-3">Before every change and on a schedule</div>
+            <div>Verilo Qualify</div><div className="text-[12px] font-normal text-text-3">Tests on sample or your own past cases, on a schedule and before every change</div>
           </MenuItem>
           <MenuItem disabled hint={<Badge>Coming next</Badge>}>
-            <div>Real-World</div><div className="text-[12px] text-text-3">Back-tests on your past claims</div>
-          </MenuItem>
-          <MenuItem disabled hint={<Badge>Coming next</Badge>}>
-            <div>Live</div><div className="text-[12px] text-text-3">Known-answer cases in production</div>
+            <div>Verilo Live</div><div className="text-[12px] text-text-3">Checks decisions in production and enforces conditions</div>
           </MenuItem>
         </Popover>
       </div>
