@@ -65,7 +65,7 @@ export function RunStep() {
               const on = s.id === q.suiteId;
               return (
                 <button key={s.id} role="radio" aria-checked={on} disabled={s.id !== "full"} onClick={() => q.setSuiteId(s.id)}
-                  title={s.id !== "full" ? "Runs automatically on its schedule. This demo shows the full qualification." : undefined}
+                  title={s.id !== "full" ? "Runs automatically on its schedule. This demo shows the full test." : undefined}
                   className={cn("rounded-lg border p-4 text-left", on ? "border-ink ring-1 ring-ink" : "border-border", s.id !== "full" && "cursor-not-allowed opacity-50")}>
                   <div className="flex items-center justify-between"><span className="font-medium text-text">{s.name}</span><span className="font-display text-[18px] font-semibold text-text tnum">{s.cases.toLocaleString()}</span></div>
                   <div className="mt-1 text-[13px] text-text-3">{s.use}</div>
@@ -77,7 +77,7 @@ export function RunStep() {
         </Card>
         <Card title="Confirm">
           <ul className="mb-4 space-y-1.5 text-[13px]">
-            <li>• Fresh cases with planted traps, each with a right answer computed in code from your signed rule card.</li>
+            <li>• Fresh cases with planted traps, each with a right answer computed in code from your signed rulebook.</li>
             <li>• {v.current.label} and {v.candidate.label} answer the same cases in a harness where nothing real moves.</li>
             <li>• The answer key never reaches the agent. Reviewer agents judge reasoning only.</li>
           </ul>
@@ -102,7 +102,7 @@ export function RunStep() {
         <PhaseCard n={1} title="Generate" icon={Sparkles} p={gen}>
           <Metric label="Cases created" value={Math.round(N * gen).toLocaleString()} />
           <Metric label="Critical cases" value={Math.round(sc.suiteNote.critical * scale * gen)} />
-          <Metric label="Trap types" value={Math.round(sc.trapTypes.length * gen)} />
+          <Metric label="Test types" value={Math.round(sc.trapTypes.length * gen)} />
           <div className="mt-3 text-[12px] text-text-3"><Term explain="The test set is locked (its seed is hashed and recorded) before any case is generated, then revealed afterwards so an auditor can check the cases weren't picked after the fact.">Test set locked before the run</Term></div>
           <Mono className="block break-all text-[11px]">{gen > 0 ? commit : "—"}</Mono>
         </PhaseCard>

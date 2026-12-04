@@ -4,7 +4,7 @@ const short = (ref: string) => ref.replace(/^TMI-(END-)/, "$1");
 const tag = (ref: string) => short(ref).replace(/-/g, "");
 const pad = (s: string, n = 64) => (s.length >= n ? s + " " : s + " ".repeat(n - s.length));
 
-/** Render a rule card in the signed-card text format (used for cards built from loaded documents). */
+/** Render a rulebook in the signed-card text format (used for cards built from loaded documents). */
 export function renderRuleCard(card: RuleCard): string {
   const [base, ...rest] = [...card.precedence].reverse();
   const ends = rest.reverse();
@@ -16,7 +16,7 @@ export function renderRuleCard(card: RuleCard): string {
   const limit = card.safetyNetPct === "0" ? "min(loss, sum_insured)" : `min(loss, sum_insured x ${100 + Number(card.safetyNetPct)}%)`;
   const deductibleCites = [cite(card.sources.basicDeductible), card.floodDeductible ? cite(card.sources.floodDeductible) : null, cite(card.sources.deductibleRule)].filter(Boolean).join(", ");
   return [
-    `RULE CARD  ${[base, ...ends.map(short)].join(" + ")}   precedence: ${[...ends.map(short), base].join(" > ")} > CLAIMS-MANUAL`,
+    `RULEBOOK  ${[base, ...ends.map(short)].join(" + ")}   precedence: ${[...ends.map(short), base].join(" > ")} > CLAIMS-MANUAL`,
     pad(`COVER   building: ${covered.join(", ")}`) + coverNote,
     `EXCL    ${excl || "none"}`,
     pad(`DEDUCTIBLE  basic=${card.basicDeductible}${card.floodDeductible ? ` flood=${card.floodDeductible}` : ""} rule=${card.deductibleRule}`) + `[${deductibleCites}]`,

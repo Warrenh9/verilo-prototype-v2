@@ -12,3 +12,4 @@ export { DetectPage } from "./Detect";
 export { RegisterPage } from "./Register";
 export { DecisionsPage } from "./Decisions";
 export { PortfolioPage } from "./Portfolio";
+export { TodoPage } from "./Todo";

@@ -162,7 +162,7 @@ export function VendorFlow() {
           <div className="grid grid-cols-1 gap-6 md:grid-cols-[1fr_auto]">
             <div>
               <StatusPill tone="brand" icon={BadgeCheck}>Certified · Model 5.0 · valid to {sd("Nov 30, 2027")}</StatusPill>
-              <p className="mt-3 text-[13px]">Means ClaimDesk Agent passed Verilo's locked standard suite for home claims on <Mono>model-5.0-2026-10-14</Mono>. Each insurer can still qualify it on its own signed rules.</p>
+              <p className="mt-3 text-[13px]">Means ClaimDesk Agent passed Verilo's locked standard suite for home claims on <Mono>model-5.0-2026-10-14</Mono>. Each insurer can still test it on its own signed rules.</p>
               <div className="mt-4 flex flex-wrap items-center gap-2">
                 <Mono className="rounded border border-border bg-bg px-2 py-1">verilo.au/cert/cobaltline-claimdesk-5-0</Mono>
                 <Button size="sm" icon={Copy} onClick={() => { navigator.clipboard?.writeText("https://verilo.au/cert/cobaltline-claimdesk-5-0").catch(() => {}); toast({ tone: "success", title: "Link copied" }); }}>Copy link</Button>

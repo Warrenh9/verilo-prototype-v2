@@ -11,7 +11,7 @@ export function exclusionActive(ex: Exclusion, eventDate: string, ignoreDeletion
 }
 
 /**
- * Settle a building claim against a signed rule card.
+ * Settle a building claim against a signed rulebook.
  * S1 cover → S2 deductible (highest single applicable) → S3 limit, then deductible after limits → S4 referral / missing information.
  * `mistakes` reproduces planted wrong answers through the same arithmetic.
  */

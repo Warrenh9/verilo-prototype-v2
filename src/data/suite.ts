@@ -33,7 +33,7 @@ export const suiteComposition = {
 };
 
 export const suites = [
-  { id: "full", name: "Full qualification", cases: 1000, use: "Before accepting a model, vendor, prompt, tool or rule change", duration: "≈ 3 h live · 30 s replay" },
+  { id: "full", name: "Full test", cases: 1000, use: "Before accepting a model, vendor, prompt, tool or rule change", duration: "≈ 3 h live · 30 s replay" },
   { id: "monthly", name: "Monthly refresh", cases: 300, use: "Scheduled, fresh cases each month", duration: "≈ 55 min" },
   { id: "weekly", name: "Weekly health check", cases: 100, use: "Scheduled drift check", duration: "≈ 20 min" },
   { id: "smoke", name: "Smoke test", cases: 50, use: "After a connection or config change", duration: "≈ 10 min" },

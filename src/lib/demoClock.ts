@@ -1,5 +1,5 @@
 /**
- * Demo clock. The scripted scenario was written with the qualification run on Nov 12, 2026.
+ * Demo clock. The scripted scenario was written with the test run on Nov 12, 2026.
  * Every scenario date is shifted by the same number of days so the run always lands on
  * today's date and nothing on screen looks stale. Model snapshot IDs and policy dates
  * (wording effective dates, claim event dates) are deliberately NOT shifted.

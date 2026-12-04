@@ -14,6 +14,9 @@ function useMenu() {
 
 const triggerCls = "inline-flex h-8 items-center gap-1.5 rounded-md border border-transparent px-2 text-[13px] text-text-2 hover:bg-bg-muted hover:border-border";
 
+/** Where each role starts: the screen that answers their first question. */
+const HOME_FOR: Record<string, string> = { policyOwner: "/todo", modelRisk: "/reviews", auditor: "/evidence" };
+
 export function TopBar() {
   const { persona, setPersona, workspace, setWorkspace, presenter, setPresenter, scenario: sc } = useApp();
   const alerts = sc.detected.filter((d) => d.status === "Action needed");
@@ -109,7 +112,7 @@ export function TopBar() {
           <MenuLabel>Detected changes</MenuLabel>
           {alerts.length === 0 && <div className="px-3 py-2 text-[13px] text-text-3">Nothing needs you right now.</div>}
           {alerts.map((d) => (
-            <MenuItem key={d.id} onClick={() => { bell.close(); nav("/detect"); }}>
+            <MenuItem key={d.id} onClick={() => { bell.close(); nav("/todo"); }}>
               <div className="flex gap-2.5">
                 <TriangleAlert className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden />
                 <div>
@@ -135,7 +138,7 @@ export function TopBar() {
         <Popover open={user.open} onClose={user.close} align="right" className="w-[300px]">
           <MenuLabel>Demo persona · {workspace.id === "cobaltline" ? workspaces.tallowood.name : workspace.name}</MenuLabel>
           {roleIds.map((id) => (
-            <MenuItem key={id} active={persona.id === id} onClick={() => { setPersona(id); user.close(); }}
+            <MenuItem key={id} active={persona.id === id} onClick={() => { setPersona(id); user.close(); nav(HOME_FOR[id]); }}
               hint={persona.id === id ? <Check className="size-4" /> : undefined}>
               <div>{roleLabel(id, workspace.id === "cobaltline" ? "tallowood" : workspace.id)}</div>
               <div className="text-[12px] font-normal text-text-3">{roleBlurb(id)}</div>
@@ -148,8 +151,8 @@ export function TopBar() {
           </MenuItem>
           <MenuDivider />
           <div className="flex items-center justify-between px-3 py-2">
-            <span className="inline-flex items-center gap-2 text-[13px] text-text-2"><Presentation className="size-4 text-text-3" aria-hidden />Presenter mode</span>
-            <Switch checked={presenter} onChange={setPresenter} label={<span className="sr-only">Presenter mode</span>} />
+            <span className="inline-flex items-center gap-2 text-[13px] text-text-2"><Presentation className="size-4 text-text-3" aria-hidden />Demo mode</span>
+            <Switch checked={presenter} onChange={setPresenter} label={<span className="sr-only">Demo mode</span>} />
           </div>
           <MenuDivider />
           <MenuItem disabled hint={<LogOut className="size-4" />}>Sign out</MenuItem>

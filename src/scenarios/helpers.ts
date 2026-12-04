@@ -62,7 +62,7 @@ export function standardLedger(o: {
   cases: number; critical: number; high: number; trapTypes: number; votes: number; families: string[]; excluded: string; nominated: number; reviewers: string[];
 }) {
   return (commitment: string, scoreHash: string): LedgerInput[] => [
-    { type: "Rule card signed", at: o.signedAt, payload: { ruleCard: o.ruleCard, text: o.ruleText, signer: o.signer } },
+    { type: "Rulebook signed", at: o.signedAt, payload: { ruleCard: o.ruleCard, text: o.ruleText, signer: o.signer } },
     { type: "Seed committed", at: sd("2026-11-12T09:02:11-05:00"), payload: { commitment } },
     { type: "Suite generated", at: sd("2026-11-12T09:02:40-05:00"), payload: { cases: o.cases, critical: o.critical, high: o.high, trapTypes: o.trapTypes } },
     { type: "Run started", at: sd("2026-11-12T09:03:05-05:00"), payload: { run: o.runId, current: o.current, candidate: o.candidate, harness: "real-world actions blocked" } },

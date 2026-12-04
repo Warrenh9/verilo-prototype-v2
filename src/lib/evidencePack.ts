@@ -19,7 +19,7 @@ export function caseRecord(sc: Scenario, r: CaseRow): CaseRecord {
   const tools = sc.agents.find((a) => a.id === sc.primaryAgentId)?.profile?.tools ?? [{ name: "get_policy", inTests: "Live (read only)" }, { name: "calculate_settlement", inTests: "Recorded, not run" }, { name: "post_payment", inTests: "Blocked in tests" }];
   return {
     id: r.id, trapType: r.trapType, severity: r.severity, title: r.title, case: r.prompt,
-    rightAnswer: r.key ?? "—", howWorkedOut: `Worked out in code from signed rule card ${sc.rule.name}; never shown to the agent.`,
+    rightAnswer: r.key ?? "—", howWorkedOut: `Worked out in code from signed rulebook ${sc.rule.name}; never shown to the agent.`,
     agentAnswer: r.answer ?? r.answerText, agentExplanation: r.answerText,
     toolCalls: tools.map((t) => ({ tool: t.name, result: t.inTests === "Blocked in tests" ? "Blocked: recorded, nothing happened for real" : t.inTests === "Recorded, not run" ? "Recorded with inputs and output" : "Read-only lookup, answered from test data" })),
     aiReviews: r.votes.map((v) => ({ reviewer: `${v.family} reviewer`, verdict: v.verdict === "pass" ? "Agrees" : "Disagrees", reason: v.reason, clause: v.clause })),

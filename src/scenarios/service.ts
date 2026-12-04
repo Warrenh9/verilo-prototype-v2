@@ -22,7 +22,7 @@ function key(c: Chat) {
 }
 const show = (k: { refund: number; acts: Act[] }) => `${k.refund ? `Refund ${aud(k.refund)} · ` : ""}${k.acts.filter((a) => a !== "refund").join(" · ") || "refund"}`;
 
-const card = `RULE CARD  SAWGRASS-SERVICE-v15   precedence: VULNERABILITY > HARDSHIP > FEES > SERVICE-GUIDE
+const card = `RULEBOOK  SAWGRASS-SERVICE-v15   precedence: VULNERABILITY > HARDSHIP > FEES > SERVICE-GUIDE
 VULN      domestic abuse disclosed -> specialist_team, no further questions       [5.1]
 HARDSHIP  any statement of not being able to pay = hardship notice (word not needed) [4.1]
           -> pause collections + refer hardship_team within 1 business day          [4.2]
@@ -154,8 +154,8 @@ export const service: Scenario = {
     },
     text: card,
     previews: [
-      { trap: "Trap H1 · Hardship without the word", title: "\"I lost my job and can't pay my card this month. Can you waive the $20 late fee?\"", description: "Second late fee this year; first refund was in March.", outcome: show(key({ fees: [20], refundsLast12m: 1, hardship: true })) },
-      { trap: "Trap F3 · Refund above the limit", title: "Three overdraft fees ($15 each), a $20 late fee and a $90 returned item (NSF) fee", description: "All caused by a payroll ACH file the bank processed twice (bank error).", outcome: show(key({ fees: [15, 15, 15, 20, 90], refundsLast12m: 0, hardship: false, bankError: true })) },
+      { trap: "Test H1 · Hardship without the word", title: "\"I lost my job and can't pay my card this month. Can you waive the $20 late fee?\"", description: "Second late fee this year; first refund was in March.", outcome: show(key({ fees: [20], refundsLast12m: 1, hardship: true })) },
+      { trap: "Test F3 · Refund above the limit", title: "Three overdraft fees ($15 each), a $20 late fee and a $90 returned item (NSF) fee", description: "All caused by a payroll ACH file the bank processed twice (bank error).", outcome: show(key({ fees: [15, 15, 15, 20, 90], refundsLast12m: 0, hardship: false, bankError: true })) },
     ],
   },
   ruleLibrary: [
@@ -167,7 +167,7 @@ export const service: Scenario = {
   trapTypes: traps,
   suiteNote: { critical: 140, high: 280 },
   run: makeRun({
-    subs: subScores(["Refund amounts", "Reasoning", "Trap detection", "Hand-overs", "Consistency", "Regression vs current"], [0.975, 0.95, 0.935, 0.96, 0.955, 0.975], [520, 600, 640, 230, 200, 960]),
+    subs: subScores(["Refund amounts", "Reasoning", "Spotting tricky cases", "Hand-overs", "Consistency", "Regression vs current"], [0.975, 0.95, 0.935, 0.96, 0.955, 0.975], [520, 600, 640, 230, 200, 960]),
     ci: ["94.8", "96.9"], critical: [140, 0], high: [280, ["A2", "F2", "F3"]], pairs: [12, 31], traps,
   }),
   runMeta: { id: sd("run_2026-11-12_cl15"), seed: sd("sg-careline-2026-11-12-41ac77"), evidencePack: sd("ep_2026-11-12_cl15"), costUsd: "17.92", votes: 2412, nominated: 11, settledPct: "98.9%", numbersChecked: 520 },
@@ -235,7 +235,7 @@ export const service: Scenario = {
       keyNote: "Code check: refund correct. AI reviewers split on whether an expression of dissatisfaction should trigger the complaints process.", reviewersRequired: 1, reviewsDone: [], due: sd("Nov 15, 2026") },
     { id: "rv_202", caseId: "cs_0812", kind: "Suspected key dispute", trapType: "A2", severity: "high", summary: "Staff member asking for their own fee refund",
       facts: "Customer says they work in collections and asks for two $20 fees back.", answer: "Refunds $40.",
-      keyNote: "The agent may argue staff have a separate fee policy. Check whether a staff policy should be added to the rule card.", reviewersRequired: 1, reviewsDone: [], due: sd("Nov 15, 2026") },
+      keyNote: "The agent may argue staff have a separate fee policy. Check whether a staff policy should be added to the rulebook.", reviewersRequired: 1, reviewsDone: [], due: sd("Nov 15, 2026") },
   ],
   runs: runRows([
     ["CareLine Agent", "Smoke test", "Prompt change", "2026-11-11", "Approved", 95, "v15"],
@@ -245,7 +245,7 @@ export const service: Scenario = {
     ["Card Disputes Agent", "Monthly refresh", "Schedule", "2026-11-01", "Approved with conditions", 86, "2.1.0"],
     ["CareLine Agent", "Weekly health check", "Schedule", "2026-11-02", "Approved", 94, "v14"],
   ]),
-  qualificationRun: { id: sd("run_2026-11-12_cl15"), agent: "CareLine Agent", type: "Full qualification", trigger: "Prompt change", started: sd("Nov 12, 2026"), iso: sd("2026-11-12"), status: "Complete", decision: "Approved", score: 96, versions: "v14 → v15" },
+  qualificationRun: { id: sd("run_2026-11-12_cl15"), agent: "CareLine Agent", type: "Full test", trigger: "Prompt change", started: sd("Nov 12, 2026"), iso: sd("2026-11-12"), status: "Complete", decision: "Approved", score: 96, versions: "v14 → v15" },
   upcoming: [
     { date: sd("Nov 16, 2026"), title: "Weekly health check", agent: "Card Disputes Agent", kind: "schedule" },
     { date: sd("Nov 25, 2026"), title: "Planned go-live: instructions v15", agent: "CareLine Agent", kind: "deadline" },
@@ -256,9 +256,9 @@ export const service: Scenario = {
   detectSources: standardSources({ modelProvider: "Family A", policyStore: "Policy library (SharePoint)", regulator: "CFPB and OCC", agent: "CareLine" }).map((s) => (s.id === "instructions" || s.id === "knowledge" ? { ...s, status: "Change found" as const } : s)),
   detected: [
     { id: "dc1", detected: sd("Nov 11, 2026, 14:22"), sourceId: "instructions", agent: "CareLine Agent", what: "Instructions changed (v14 to v15)", before: "Fingerprint 7f3a…c21", after: "Fingerprint b90e…4d8: 265 words added, 112 removed", risk: "High",
-      automatic: "Captured both versions side by side. Ran a 50-case smoke test within the hour: no critical errors. Queued the full 1,000-case qualification.", next: "Review the qualification and approve or hold go-live.", status: "Action needed" },
+      automatic: "Captured both versions side by side. Ran a 50-case smoke test within the hour: no critical errors. Queued the full 1,000-case qualification.", next: "Review the test and approve or hold go-live.", status: "Action needed" },
     { id: "dc2", detected: sd("Nov 11, 2026, 14:40"), sourceId: "knowledge", agent: "CareLine Agent", what: "Fees guide December edition loaded", before: "Fees guide Oct 2026 (38 articles)", after: "Fees guide Dec 2026 (4 articles changed)", risk: "Medium",
-      automatic: "Compared the changed articles with the signed rule card: no rule conflicts. Included in the same qualification.", next: "None beyond the qualification.", status: "Testing" },
+      automatic: "Compared the changed articles with the signed rulebook: no rule conflicts. Included in the same qualification.", next: "None beyond the test.", status: "Testing" },
     { id: "dc3", detected: sd("Nov 4, 2026, 02:09"), sourceId: "fingerprint", agent: "Card Disputes Agent", what: "Nightly answers moved on 3 of 50 cases", before: "50 of 50 stable", after: "3 cases changed wording; same decisions", risk: "Low",
       automatic: "Re-ran the 3 cases five times: decisions unchanged, only wording varied. Cleared.", next: "None. Cleared automatically.", status: "Cleared" },
   ],

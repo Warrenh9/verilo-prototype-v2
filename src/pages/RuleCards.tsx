@@ -33,10 +33,10 @@ export function RuleCardsPage() {
 
   return (
     <>
-      <PageHeader title="Create rule cards" description="Your policies turned into rules code can check. Drafted by AI straight from your policy library, cross-checked by a second AI from a different provider, and signed by the policy owner."
+      <PageHeader title="Your rules" description="Your policies turned into rules code can check. Drafted by AI straight from your policy library, cross-checked by a second AI from a different provider, and signed by the policy owner."
         actions={<Button variant="primary" icon={FileUp} onClick={() => nav("/qualify/rules")}>Create from documents</Button>} />
 
-      <Tabs className="mb-6" value={tab} onChange={setTab} tabs={[{ key: "cards", label: "Your rule cards", count: rows.length }, { key: "templates", label: "Templates and answer-key engines" }]} />
+      <Tabs className="mb-6" value={tab} onChange={setTab} tabs={[{ key: "cards", label: "Your rulebooks", count: rows.length }, { key: "templates", label: "Templates and answer-key engines" }]} />
       {tab === "templates" ? <TemplatesTab /> : <>
       <div className="mb-6 grid grid-cols-1 gap-4 md:grid-cols-4">
         <Step n={1} icon={FolderSync} title="Link your policy library" body={policy ? `${policy.name}, read-only. Checked ${policy.frequency.toLowerCase()} for new versions.` : "SharePoint, Google Drive or Confluence, read-only."} />
@@ -49,7 +49,7 @@ export function RuleCardsPage() {
         <DataTable<Row> rows={rows} rowKey={(r) => r.id} onRowClick={(r) => setOpen(r)}
           filters={[{ key: "status", label: "Status", options: ["Signed", "Awaiting signature", "Draft"], get: (r) => r.status }]}
           columns={[
-            { key: "name", header: "Rule card", sortValue: (r) => r.name, render: (r) => <span className="font-medium text-text">{r.name}{r.superseded && <span className="ml-2 font-normal text-text-3">superseded</span>}</span> },
+            { key: "name", header: "Rulebook", sortValue: (r) => r.name, render: (r) => <span className="font-medium text-text">{r.name}{r.superseded && <span className="ml-2 font-normal text-text-3">superseded</span>}</span> },
             { key: "version", header: "Version", render: (r) => <Mono>{r.version}</Mono> },
             { key: "status", header: "Status", render: (r) => <DecisionPill label={r.status} /> },
             { key: "signer", header: "Signed by", render: (r) => r.signer },
@@ -83,7 +83,7 @@ export function RuleCardsPage() {
               </ul>
               {open.superseded && <p className="mt-2 text-[12px] text-text-3">Superseded cards can't be mapped. Kept for the audit log.</p>}
             </section>
-            {open.text ? <CodeBlock code={open.text} caption={open.status === "Signed" ? "Signed rule card" : "Rule card awaiting signature"} />
+            {open.text ? <CodeBlock code={open.text} caption={open.status === "Signed" ? "Signed rulebook" : "Rulebook awaiting signature"} />
               : <p className="flex items-center gap-2 text-[13px] text-text-3"><ShieldCheck className="size-4" aria-hidden />Full card text is shown for the card used in this workspace's walkthrough.</p>}
           </div>
         )}
@@ -111,9 +111,9 @@ function TemplatesTab() {
     <div className="space-y-6">
       <Card highlight>
         <p className="text-[14px] text-text">Every new customer in the same line of business starts from a template, not a blank page.</p>
-        <p className="mt-1 text-[13px] text-text-3">A template lists the fields a rule card needs. Verilo fills them from the customer's own policy documents, and the policy owner signs. The answer key is worked out by a shared engine that is already tested, so a new customer is ready to test in days. Templates follow the {region.label} pack.</p>
+        <p className="mt-1 text-[13px] text-text-3">A template lists the fields a rulebook needs. Verilo fills them from the customer's own policy documents, and the policy owner signs. The answer key is worked out by a shared engine that is already tested, so a new customer is ready to test in days. Templates follow the {region.label} pack.</p>
       </Card>
-      <Card title={`Rule card templates · ${region.label}`} padded={false}>
+      <Card title={`Rulebook templates · ${region.label}`} padded={false}>
         <table className="w-full text-[13px]">
           <thead className="bg-bg-subtle text-left text-text-3"><tr><th className="h-10 px-4 font-medium">Template</th><th className="px-4 font-medium">Based on</th><th className="px-4 font-medium">Answer-key engine</th><th className="px-4 font-medium">Fields</th><th className="px-4 font-medium">In use</th><th /></tr></thead>
           <tbody>

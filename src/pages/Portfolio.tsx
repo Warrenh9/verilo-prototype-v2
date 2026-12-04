@@ -55,7 +55,7 @@ export function PortfolioPage() {
 
   return (
     <>
-      <PageHeader title="Board dashboard" description={`Every AI agent ${workspace.name} relies on, in one view for the board and risk committee: is each one working within the risk appetite, and what needs a decision.`}
+      <PageHeader title="Board view" description={`Every AI agent ${workspace.name} relies on, in one view for the board and risk committee: is each one working within the risk appetite, and what needs a decision.`}
         actions={<Button icon={Printer} onClick={() => window.print()}>Print board pack</Button>} />
 
       <Card className="mb-6" highlight={!outside}>

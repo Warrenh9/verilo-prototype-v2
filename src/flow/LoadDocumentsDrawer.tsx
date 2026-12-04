@@ -103,7 +103,7 @@ export function LoadDocumentsDrawer({ open, onClose, onCreate }: { open: boolean
     <Drawer open={open} onClose={onClose} width={680} title="Load policy documents" subtitle={<span className="inline-flex items-center gap-1.5"><Lock className="size-3.5" />Read in your browser with pdf.js. Files never leave this machine.</span>}
       footer={<>
         <Button onClick={() => { reset(); onClose(); }}>Cancel</Button>
-        <Button variant="primary" disabled={!complete} disabledReason={parse && !parse.inDemoFormat ? "These documents aren't in the demo format" : "Enter the flagged fields first"} onClick={create}>Create rule card</Button>
+        <Button variant="primary" disabled={!complete} disabledReason={parse && !parse.inDemoFormat ? "These documents aren't in the demo format" : "Enter the flagged fields first"} onClick={create}>Create rulebook</Button>
       </>}>
       <div className="space-y-5">
         <div onDragOver={(e) => { e.preventDefault(); setDrag(true); }} onDragLeave={() => setDrag(false)} onDrop={onDrop}

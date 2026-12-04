@@ -39,7 +39,7 @@ export function RecordDecision({ result, current, candidate, agentName }: { resu
       enforcement: { how: enf.how, seen: "Verilo Live starts checking once the rule is in" }, stage: 0, ends: enf.ends }));
     if (c.kind === "risk") addDecision({ id: `d_qr_${sc.id}`, kind: "Risk acceptance", agent: agentName, title: `Switch to ${candidate} despite "${decisionWord[result.decision]}"`, detail: why || "Accepted by the accountable executive.",
       owner: persona.name, approvedBy: persona.name, date: today, due: until, status: "Active", evidence: sc.runMeta.evidencePack, changeId: change?.id,
-      enforcement: { how: "The agent's owner sends every case on the failing trap types to a person before the agent acts. Verilo re-tests weekly.", seen: "Verilo Live checks real decisions against it" },
+      enforcement: { how: "The agent's owner sends every case on the failing test types to a person before the agent acts. Verilo re-tests weekly.", seen: "Verilo Live checks real decisions against it" },
       ends: "On expiry the change comes back to Detect as Action needed." });
     toast({ tone: "success", title: "Decision recorded", body: c.kind === "conditions" ? "Condition sent to the agent's owner. When they change the agent, Verilo detects it and re-tests." : "Logged in Decisions and the audit log." });
   };
@@ -64,7 +64,7 @@ export function RecordDecision({ result, current, candidate, agentName }: { resu
         <div className="mb-3 space-y-2 rounded-lg border border-border bg-bg-subtle p-3 text-[13px]">
           <label className="block text-text-2">Why it's acceptable<textarea className="mt-1 w-full rounded-md border border-border bg-bg px-3 py-2" rows={2} value={why} onChange={(e) => setWhy(e.target.value)} placeholder="For example: the vendor switches everyone on Nov 30 and every high-risk case already gets a human decision." /></label>
           <label className="block text-text-2">Expires<input className="mt-1 w-full rounded-md border border-border bg-bg px-3 py-2" value={until} onChange={(e) => setUntil(e.target.value)} /></label>
-          <p className="text-[12px] text-text-3">While the risk is open, cases on the failing trap types go to a person and Verilo re-tests weekly.</p>
+          <p className="text-[12px] text-text-3">While the risk is open, cases on the failing test types go to a person and Verilo re-tests weekly.</p>
         </div>
       )}
       <div className="flex flex-wrap gap-2">

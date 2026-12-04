@@ -30,15 +30,15 @@ export function AgentDetailPage() {
 
   return (
     <>
-      <Link to="/agents" className="mb-3 inline-flex items-center gap-1 text-[13px] text-brand-ink hover:underline"><ArrowLeft className="size-4" />Connect an agent</Link>
+      <Link to="/agents" className="mb-3 inline-flex items-center gap-1 text-[13px] text-brand-ink hover:underline"><ArrowLeft className="size-4" />Your agents</Link>
       <PageHeader title={a.name} description={`${a.useCase} · ${a.vendor}`}
         actions={<>
           <StatusPill tone={decisionTone(a.source)}>{a.source}</StatusPill>
           <DecisionPill label={a.lastDecision} />
-          {pending && a.id === sc.primaryAgentId && <Button variant="primary" icon={Play} onClick={() => nav("/qualify/connect")} disabled={!persona.can.runQualification} disabledReason="Your role can't start a qualification">Start qualification</Button>}
+          {pending && a.id === sc.primaryAgentId && <Button variant="primary" icon={Play} onClick={() => nav("/qualify/connect")} disabled={!persona.can.runQualification} disabledReason="Your role can't start a test">Start a test</Button>}
         </>} />
       <Tabs className="mb-6" value={tab} onChange={setTab} tabs={[
-        { key: "summary", label: "Summary" }, { key: "setup", label: "Agent setup" }, { key: "rules", label: "Rule cards", count: (mapping[a.id] ?? []).length },
+        { key: "summary", label: "Summary" }, { key: "setup", label: "Agent setup" }, { key: "rules", label: "Rulebooks", count: (mapping[a.id] ?? []).length },
         { key: "versions", label: "Versions", count: a.versions.length },
         { key: "runs", label: "Runs", count: agentRuns.length }, { key: "connection", label: "Connection" }, { key: "certification", label: "Certification" },
       ]} />
@@ -50,7 +50,7 @@ export function AgentDetailPage() {
             <KeyValue items={[
               { k: "Last decision", v: <DecisionPill label={a.lastDecision} /> },
               { k: "Last score", v: a.lastScore ?? "—" },
-              { k: "Tested against", v: (mapping[a.id] ?? []).length ? (mapping[a.id] ?? []).map((id) => names[id] ?? id).join(", ") : <button className="text-warning hover:underline" onClick={() => setTab("rules")}>No rule card mapped</button> },
+              { k: "Tested against", v: (mapping[a.id] ?? []).length ? (mapping[a.id] ?? []).map((id) => names[id] ?? id).join(", ") : <button className="text-warning hover:underline" onClick={() => setTab("rules")}>No rulebook mapped</button> },
               { k: "Next test", v: a.nextTest },
               { k: "Business owner", v: a.owner },
             ]} />

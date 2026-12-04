@@ -6,7 +6,7 @@ import { useQualify } from "../context/QualifyContext";
 import { useApp } from "../context/AppContext";
 import { cn } from "../lib/cn";
 
-/** Rules step for the non-claims walkthroughs: the rule card is drafted from the workspace's policies and signed here. */
+/** Rules step for the non-claims walkthroughs: the rulebook is drafted from the workspace's policies and signed here. */
 export function ScenarioRulesStep() {
   const { selectedCard, signCard, resolved, setResolved } = useQualify();
   const { persona, scenario: sc } = useApp();
@@ -21,12 +21,12 @@ export function ScenarioRulesStep() {
     setSigning(true);
     await signCard(card.card.id, persona.title);
     setSigning(false);
-    toast({ tone: "success", title: "Rule card signed", body: "Fingerprint recorded. Run is unlocked." });
+    toast({ tone: "success", title: "Rulebook signed", body: "Fingerprint recorded. Run is unlocked." });
   };
 
   return (
     <div className="space-y-6">
-      <Card title="Rule card" actions={<DecisionPill label={card.status} />}>
+      <Card title="Rulebook" actions={<DecisionPill label={card.status} />}>
         <div className="text-[15px] font-semibold text-text">{r.name}</div>
         <div className="mb-3 text-[12px] text-text-3">Version <Mono>{r.version}</Mono> · {card.extractor}</div>
         <div className="text-[13px] text-text-3">Drafted from these documents, read straight from the policy library:</div>
@@ -113,7 +113,7 @@ export function ScenarioRulesStep() {
         </Card>
       )}
 
-      <Card title="Rule card as code"><CodeBlock code={r.text} caption="Machine-readable rule card (what the test code checks against)" /></Card>
+      <Card title="Rulebook as code"><CodeBlock code={r.text} caption="Machine-readable rulebook (what the test code checks against)" /></Card>
 
       <Card title="Policy owner's signature" highlight={card.status === "Signed"}>
         {card.status === "Signed" ? (
@@ -126,7 +126,7 @@ export function ScenarioRulesStep() {
         ) : (
           <div className="flex flex-wrap items-center justify-between gap-4">
             <p className="max-w-xl text-[13px]">{sc.people.policyOwner.name} ({sc.people.policyOwner.title}) signs this card before the run can start. Signing records a fingerprint of the card, the signer and the time.</p>
-            <Button variant="primary" icon={PenLine} loading={signing} onClick={sign} disabled={!persona.can.sign || !settled} disabledReason={!persona.can.sign ? "Only the policy owner can sign" : "Resolve the difference above first"}>Sign rule card</Button>
+            <Button variant="primary" icon={PenLine} loading={signing} onClick={sign} disabled={!persona.can.sign || !settled} disabledReason={!persona.can.sign ? "Only the policy owner can sign" : "Resolve the difference above first"}>Sign rulebook</Button>
           </div>
         )}
       </Card>

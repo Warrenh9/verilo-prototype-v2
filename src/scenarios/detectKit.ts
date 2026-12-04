@@ -15,10 +15,10 @@ export function standardSources(o: { modelProvider: string; vendor?: string; pol
       how: "The vendor's plug-in tells Verilo about each release before it ships, including the model underneath. Their public release notes are read daily as a back-up.",
       frequency: "On release + daily", lastChecked: `${today}, 06:00`, status: "Watching" as const }] : []),
     { id: "policy", category: "Rules and policies", name: o.policyStore, connectedVia: "Read-only connector (Microsoft Graph)",
-      how: "Watches the folder that holds the signed policies. When a document gets a new version, Verilo compares it clause by clause with the signed rule card and lists exactly what moved.",
+      how: "Watches the folder that holds the signed policies. When a document gets a new version, Verilo compares it clause by clause with the signed rulebook and lists exactly what moved.",
       frequency: "Every 15 minutes", lastChecked: `${today}, 09:30`, status: "Watching" },
     { id: "regulator", category: "Rules and policies", name: `${o.regulator} updates`, connectedVia: "Public regulator publications",
-      how: "New standards, guidance and letters are flagged to the policy owner when they touch a topic covered by a signed rule card. Verilo never changes a rule on its own.",
+      how: "New standards, guidance and letters are flagged to the policy owner when they touch a topic covered by a signed rulebook. Verilo never changes a rule on its own.",
       frequency: "Daily", lastChecked: `${today}, 06:00`, status: "Watching" },
     { id: "instructions", category: "Agent setup", name: "Instructions (prompts)", connectedVia: "Verilo Connect plug-in",
       how: `A fingerprint of ${o.agent}'s instructions is recorded with every call. A new fingerprint means someone changed the instructions, even by one word.`,
@@ -44,7 +44,7 @@ export function standardSchedules(primary: string, others: string[]): Schedule[]
     { id: "s2", agent: "All agents", suite: "Weekly health check · 100", when: "Mondays 02:00", trigger: "Schedule", on: true },
     { id: "s3", agent: "All agents", suite: "Monthly refresh · 300", when: "1st of the month", trigger: "Schedule", on: true },
     { id: "s4", agent: "All agents", suite: "Smoke test · 50", when: "Within an hour of any detected change", trigger: "On change", on: true },
-    { id: "s5", agent: primary, suite: "Full qualification · 1,000", when: "On any model, vendor, instruction or rule change", trigger: "On change", on: true },
-    ...others.map((a, i) => ({ id: `s${6 + i}`, agent: a, suite: "Full qualification · 1,000", when: "On any model, vendor, instruction or rule change", trigger: "On change" as const, on: true })),
+    { id: "s5", agent: primary, suite: "Full test · 1,000", when: "On any model, vendor, instruction or rule change", trigger: "On change", on: true },
+    ...others.map((a, i) => ({ id: `s${6 + i}`, agent: a, suite: "Full test · 1,000", when: "On any model, vendor, instruction or rule change", trigger: "On change" as const, on: true })),
   ];
 }

@@ -6,7 +6,7 @@ import type { Agent } from "../data/agents";
 import { useApp } from "../context/AppContext";
 import { useQualify } from "../context/QualifyContext";
 
-/** Rule cards in this workspace, including the walkthrough card. */
+/** Rulebooks in this workspace, including the walkthrough card. */
 export function useRuleCardNames() {
   const { scenario: sc } = useApp();
   const { cards } = useQualify();
@@ -23,13 +23,13 @@ export function AgentsPage() {
   const sandbox = agents.find((a) => a.sandbox);
   return (
     <>
-      <PageHeader title="Connect an agent" description={`Every AI agent ${workspace.name} has put under independent assurance, what it was set up with, and which signed rules it is tested against.`}
+      <PageHeader title="Your agents" description={`Every AI agent ${workspace.name} has put under independent assurance, what it was set up with, and which signed rules it is tested against.`}
         actions={<Button variant="primary" icon={Plus} onClick={() => nav("/integrations")} disabled={!persona.can.manageIntegrations} disabledReason="Your role can't connect agents">Connect a new agent</Button>} />
 
       <div className="mb-6 grid grid-cols-1 gap-4 md:grid-cols-3">
         <Step n={1} icon={Link2} title="Connect it" body="Through the vendor's Verilo Connect plug-in, your agent platform, or an HTTPS or tool (MCP) endpoint. Real-world actions are blocked during tests." />
         <Step n={2} icon={FileSearch} title="Capture its setup" body="Verilo reads the agent's instructions, tools, knowledge and memory settings so the checkers know what it was told, and notices when any of them change." />
-        <Step n={3} icon={ScrollText} title="Map it to rule cards" body="Choose the signed rule cards the agent must follow. One agent can be tested against several cards, and one card can cover several agents." />
+        <Step n={3} icon={ScrollText} title="Map it to rulebooks" body="Choose the signed rulebooks the agent must follow. One agent can be tested against several cards, and one card can cover several agents." />
       </div>
 
       <Card padded={false}>
@@ -42,7 +42,7 @@ export function AgentsPage() {
             { key: "source", header: "Source", nowrap: true, render: (a) => <span className="inline-flex flex-col items-start gap-0.5"><StatusPill tone={decisionTone(a.source)}>{a.source}</StatusPill>{a.id === "claimdesk" && <span className="text-[11px] text-text-3">{certifiedV5 ? "Model 5.0 certified" : "Model 4.1 certified"}</span>}</span> },
             { key: "model", header: "Model · pinned version", render: (a) => <div><div>{a.modelFamily}</div><Mono className="text-text-3">{a.pinnedVersion}</Mono></div> },
             { key: "setup", header: "Setup captured", nowrap: true, render: (a) => a.profile ? <StatusPill tone="success">Synced</StatusPill> : <StatusPill>Not yet</StatusPill> },
-            { key: "cards", header: "Rule cards", render: (a) => { const ids = mapping[a.id] ?? []; return ids.length ? <span className="text-[13px]">{ids.map((id) => names[id] ?? id).join(", ")}</span> : <span className="text-warning">None mapped</span>; } },
+            { key: "cards", header: "Rulebooks", render: (a) => { const ids = mapping[a.id] ?? []; return ids.length ? <span className="text-[13px]">{ids.map((id) => names[id] ?? id).join(", ")}</span> : <span className="text-warning">None mapped</span>; } },
             { key: "decision", header: "Last decision", nowrap: true, sortValue: (a) => a.lastDecision, render: (a) => <span className="inline-flex items-center gap-2"><DecisionPill label={a.lastDecision} />{a.lastScore !== undefined && <span className="text-text-3 tnum">{a.lastScore}</span>}</span> },
           ]} />
       </Card>

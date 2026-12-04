@@ -14,7 +14,7 @@ import { splitVotes } from "../scenarios/helpers";
 type Choice = ReviewItem["reviewsDone"][number]["decision"];
 const CHOICES: { v: Choice; help: string }[] = [
   { v: "Agree with key", help: "The agent's answer is wrong; the answer key stands." },
-  { v: "Agent correct", help: "The agent is right; the key or rule card needs correcting." },
+  { v: "Agent correct", help: "The agent is right; the key or rulebook needs correcting." },
   { v: "Escalate", help: "Needs the policy owner to clarify the rule." },
 ];
 
@@ -45,7 +45,7 @@ export function ReviewsPage() {
     const rows = sc.buildCases(false);
     return Object.fromEntries(sc.reviews.map((r) => {
       const row = rows.find((x) => x.id === r.caseId);
-      return [r.id, { votes: row?.votes ?? splitVotes("Matches the rule card.", "Reasoning incomplete.", r.trapType), critical: r.severity === "critical" }];
+      return [r.id, { votes: row?.votes ?? splitVotes("Matches the rulebook.", "Reasoning incomplete.", r.trapType), critical: r.severity === "critical" }];
     }));
   }, [sc]);
   const toSign = [
@@ -72,12 +72,12 @@ export function ReviewsPage() {
 
   return (
     <>
-      <PageHeader title="Human review" description={`Where a person has to decide: test cases the AI reviewers couldn't agree on, and rule cards waiting for the policy owner's signature. Reviews go only to people ${workspace.name} nominates, never to Verilo staff.`} />
-      <Tabs className="mb-6" value={tab} onChange={setTab} tabs={[{ key: "cases", label: "Disputed test cases", count: items.filter((x) => remaining(x) > 0).length }, { key: "cards", label: "Rule cards to sign", count: toSign.length }]} />
+      <PageHeader title="Human review" description={`Where a person has to decide: test cases the AI reviewers couldn't agree on, and rulebooks waiting for the policy owner's signature. Reviews go only to people ${workspace.name} nominates, never to Verilo staff.`} />
+      <Tabs className="mb-6" value={tab} onChange={setTab} tabs={[{ key: "cases", label: "Disputed test cases", count: items.filter((x) => remaining(x) > 0).length }, { key: "cards", label: "Rulebooks to sign", count: toSign.length }]} />
 
       {tab === "cards" && (
         <Card padded={false}>
-          {toSign.length === 0 ? <EmptyState title="Nothing to sign" body="Every rule card in use is signed." /> : (
+          {toSign.length === 0 ? <EmptyState title="Nothing to sign" body="Every rulebook in use is signed." /> : (
             <ul>{toSign.map((c) => {
               const used = agents.filter((a) => (mapping[a.id] ?? []).includes(sc.ruleLibrary.find((r) => r.name === c.name)?.id ?? c.id)).map((a) => a.name);
               return (
@@ -110,7 +110,7 @@ export function ReviewsPage() {
             { key: "id", header: "Item", nowrap: true, render: (r) => <Mono>{r.id}</Mono> },
             { key: "kind", header: "Type", render: (r) => <span className="text-text">{r.kind}</span> },
             { key: "summary", header: "Summary", render: (r) => r.summary },
-            { key: "trap", header: "Trap", render: (r) => <Badge>{r.trapType}</Badge> },
+            { key: "trap", header: "Test type", render: (r) => <Badge>{r.trapType}</Badge> },
             { key: "sev", header: "Severity", nowrap: true, render: (r) => <StatusPill tone={r.severity === "critical" ? "danger" : r.severity === "high" ? "warning" : "neutral"}>{r.severity[0].toUpperCase() + r.severity.slice(1)}</StatusPill> },
             { key: "rev", header: "Reviewers", align: "right", render: (r) => `${r.reviewsDone.length} / ${r.reviewersRequired}` },
             { key: "status", header: "Status", nowrap: true, render: (r) => remaining(r) <= 0 ? <StatusPill tone="success">Closed</StatusPill> : <StatusPill tone="warning">Awaiting review</StatusPill> },

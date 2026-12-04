@@ -12,7 +12,7 @@ import { cn } from "../lib/cn";
 
 const CATS: { key: DetectSource["category"]; icon: LucideIcon; blurb: string }[] = [
   { key: "Model and vendor", icon: Cpu, blurb: "New models, retirements and vendor releases, often announced weeks ahead." },
-  { key: "Rules and policies", icon: ScrollText, blurb: "New versions of the policies behind your signed rule cards, and regulator updates." },
+  { key: "Rules and policies", icon: ScrollText, blurb: "New versions of the policies behind your signed rulebooks, and regulator updates." },
   { key: "Agent setup", icon: Bot, blurb: "Instructions, tools, knowledge and memory: anything that changes what the agent is told or can do." },
   { key: "Behavior", icon: Activity, blurb: "Changes nobody announced, caught by asking the same questions every night." },
 ];
@@ -21,7 +21,7 @@ const AUTOMATIONS = [
   { id: "record", title: "Record what changed", body: "Keep the before and after side by side, with a fingerprint of each, in the audit log." },
   { id: "notify", title: "Tell the owner", body: "Email and Teams or Slack message to the agent's business owner and model risk." },
   { id: "smoke", title: "Run a smoke test within the hour", body: "50 cases on the changed version, so you know straight away if something broke." },
-  { id: "qualify", title: "Open a full qualification for high-risk changes", body: "Model, vendor, instruction and rule changes get a 1,000-case comparison ready to start." },
+  { id: "qualify", title: "Open a full test for high-risk changes", body: "Model, vendor, instruction and rule changes get a 1,000-case comparison ready to start." },
   { id: "hold", title: "Ask the vendor to hold the release", body: "Where the vendor uses Verilo Connect, the release waits until you approve it." },
   { id: "remind", title: "Remind before deadlines", body: "60, 30 and 7 days before a forced retirement or go-live date." },
 ];
@@ -68,7 +68,7 @@ export function DetectPage() {
 
   return (
     <>
-      <PageHeader title="Detect changes" description={`Verilo watches everything that can change how ${workspace.name}'s agents behave, on its own, and acts the moment something moves. Nobody has to remember to check.`}
+      <PageHeader title="Changes found" description={`Verilo watches everything that can change how ${workspace.name}'s agents behave, on its own, and acts the moment something moves. Nobody has to remember to check.`}
         actions={<>
           <Button icon={RefreshCw} loading={scanning} onClick={scan}>Check everything now</Button>
           <Button variant="primary" icon={Plus} onClick={() => setAdding(true)} disabled={!canEdit} disabledReason="Your role can't add sources">Add a source</Button>
@@ -144,7 +144,7 @@ export function DetectPage() {
             </div>
           ))}
         </div>
-        <p className="mt-3 text-[12px] text-text-3">Verilo never changes a rule card or an agent on its own. It records, tests and tells you; people decide.</p>
+        <p className="mt-3 text-[12px] text-text-3">Verilo never changes a rulebook or an agent on its own. It records, tests and tells you; people decide.</p>
       </Card>
 
       {accepting && <AcceptRisk d={accepting} onClose={() => setAccepting(null)} onSave={(x) => {

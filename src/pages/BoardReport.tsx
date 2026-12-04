@@ -51,7 +51,7 @@ export function BoardReport() {
               <div>
                 <div className="text-[16px] font-semibold text-text">Decision: {decisionWord[r.decision]}</div>
                 <p className="mt-1">{agent.name} ({agent.vendor}) moving from {v.current.label} to {v.candidate.label} ({sc.change.trigger.toLowerCase()}). {sc.change.forced ? `${sc.change.forced.label} ${sc.change.forced.date}; ` : ""}decision due {sc.change.decideBy}.{" "}
-                  Tested on {input.pairs.n.toLocaleString()} fresh cases against {workspace.name}'s signed rule card ({sc.rule.name}), current and candidate side by side, with every real-world action blocked.</p>
+                  Tested on {input.pairs.n.toLocaleString()} fresh cases against {workspace.name}'s signed rulebook ({sc.rule.name}), current and candidate side by side, with every real-world action blocked.</p>
                 {r.decision === "Approve with conditions" && r.conditions.map((c) => <p key={c} className="mt-2 border-l-4 border-warning pl-3 text-text"><b>Condition:</b> {c}</p>)}
               </div>
             </section>

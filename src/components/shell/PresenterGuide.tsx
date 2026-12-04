@@ -19,17 +19,17 @@ const claimsStops = (region: RegionPack): Stop[] => [
     region.trigger ] },
   { path: "/detect", workspace: "tallowood", title: "How it was found", points: [
     "Nobody had to spot this. Verilo read Cobaltline's release notice and the model provider's retirement page on its own.",
-    "It ran a 50-case smoke test within the hour and opened a full qualification.",
+    "It ran a 50-case smoke test within the hour and opened a full test.",
     "The same watch covers the policy library, instructions, tools, knowledge, memory and a nightly fingerprint test." ] },
   { path: "/qualify/connect", workspace: "tallowood", title: "1 · Connect", points: [
     "Current Model 4.1 vs candidate Model 5.0, both pinned to exact snapshots.",
     "Connected through Cobaltline's plug-in. Test connection: post_payment is stubbed, so nothing real moves." ] },
   { path: "/qualify/rules", workspace: "tallowood", title: "2 · Rules", points: [
-    "Tallowood's own wording and Endorsement 07, drafted into a rule card. A second AI from a different provider extracted it independently.",
+    "Tallowood's own wording and Endorsement 07, drafted into a rulebook. A second AI from a different provider extracted it independently.",
     "They disagree on flood. As the policy owner, click 'Flood is covered', then Sign: the card is fingerprinted and the run unlocks.",
     "Optional: Load documents. Home v3 alone flips the flood claim to a decline. Same agent answer, different signed rules." ] },
   { path: "/qualify/run", workspace: "tallowood", title: "3 · Run", points: [
-    "1,000 fresh cases, 130 critical, 18 trap types. The test set is locked before it's made.",
+    "1,000 fresh cases, 130 critical, 18 test types. The test set is locked before it's made.",
     "Both versions answer the same cases. The answer key never reaches the agent.",
     "Code checks every number; reviewer agents judge reasoning; about US$20 of AI checking." ] },
   { path: "/qualify/decision", workspace: "tallowood", title: "4 · Decision", points: [
@@ -46,7 +46,7 @@ const claimsStops = (region: RegionPack): Stop[] => [
     "Certify, then share the link and badge." ] },
   { path: "/agents/claimdesk", workspace: "tallowood", title: "Back at Tallowood", points: [
     "ClaimDesk shows Vendor-certified on Model 5.0, linked to the certificate.",
-    "Tallowood still qualifies it on its own signed rules: both ways in, one harness.",
+    "Tallowood still tests it on its own signed rules: both ways in, one harness.",
     "Switch workspace (top left) for the same walkthrough in customer service, lending, KYC and complaints." ] },
 ];
 
@@ -70,7 +70,7 @@ function stopsFor(sc: Scenario, name: string): Stop[] {
       `${sc.rule.name}, drafted from ${sc.rule.docs.length} policy documents.`,
       ...(x ? [`The two extractors disagree on "${x.field}". As the policy owner, click "${x.right}", then Sign.`] : ["Sign the card: it is fingerprinted and the run unlocks."]) ] },
     { path: "/qualify/run", title: "3 · Run", points: [
-      `1,000 fresh cases, ${sc.suiteNote.critical} critical, ${sc.trapTypes.length} trap types. The answer key never reaches the agent.`,
+      `1,000 fresh cases, ${sc.suiteNote.critical} critical, ${sc.trapTypes.length} test types. The answer key never reaches the agent.`,
       `Code checks every number and rule; reviewer agents judge reasoning; about US$${Math.round(Number(sc.runMeta.costUsd))} of AI checking.` ] },
     { path: "/qualify/decision", title: "4 · Decision", points: [
       `${decisionWord[r.decision]}: score ${r.score}.`, ...sc.meaning.slice(0, 2),

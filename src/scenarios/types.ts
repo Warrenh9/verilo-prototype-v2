@@ -82,9 +82,9 @@ export interface Scenario {
     whatChanged: { area: string; before: string; after: string }[];
   };
   rule: ScenarioRule;
-  /** Other signed rule cards in this workspace, for the library and agent mapping. */
+  /** Other signed rulebooks in this workspace, for the library and agent mapping. */
   ruleLibrary: { id: string; name: string; version: string; signer: string; date: string; superseded?: boolean }[];
-  /** Agent id → rule card ids it is tested against. */
+  /** Agent id → rulebook ids it is tested against. */
   mapping: Record<string, string[]>;
   trapTypes: { id: string; family: string; label: string; cases: number }[];
   suiteNote: { critical: number; high: number };

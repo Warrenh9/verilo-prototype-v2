@@ -60,7 +60,7 @@ export function TestRunsPage() {
 
   return (
     <>
-      <PageHeader title="Test an agent" description="Run a test whenever you want, or let Verilo run them on a schedule and whenever a change is detected. Every run is written to the audit log." />
+      <PageHeader title="Test results" description="Run a test whenever you want, or let Verilo run them on a schedule and whenever a change is detected. Every run is written to the audit log." />
       <Tabs className="mb-6" value={tab} onChange={setTab} tabs={[{ key: "now", label: "Run a test now" }, { key: "schedules", label: "Schedules", count: schedules.filter((s) => s.on).length }, { key: "history", label: "Run history", count: runs.length }]} />
 
       {tab === "now" && (
@@ -96,9 +96,9 @@ export function TestRunsPage() {
             </div>
             <div className="mt-5 flex flex-wrap items-center gap-3">
               <Button variant="primary" size="lg" icon={Play} onClick={start} loading={progress !== null} disabled={!canRun} disabledReason="Your role can view results but not start a run">
-                {toFlow ? "Open the full qualification" : `Run ${suite.name.toLowerCase()} now`}
+                {toFlow ? "Open the full test" : `Run ${suite.name.toLowerCase()} now`}
               </Button>
-              <span className="text-[13px] text-text-3">{toFlow ? "Takes you through rules, run and decision, step by step." : "Fresh cases against the signed rule cards mapped to this agent."}</span>
+              <span className="text-[13px] text-text-3">{toFlow ? "Takes you through rules, run and decision, step by step." : "Fresh cases against the signed rulebooks mapped to this agent."}</span>
             </div>
             {progress !== null && <div className="mt-4"><ProgressBar value={progress * 100} label="Test progress" /><div className="mt-1 text-[12px] text-text-3 tnum">{Math.round(progress * suite.cases)} of {suite.cases} cases checked</div></div>}
             {last && (
@@ -113,7 +113,7 @@ export function TestRunsPage() {
                 <li><b>Smoke test (50)</b>: a quick check after any change. Verilo runs one on its own within an hour of detecting a change.</li>
                 <li><b>Weekly health check (100)</b>: catches slow drift.</li>
                 <li><b>Monthly refresh (300)</b>: brand-new cases so the agent can't learn the test.</li>
-                <li><b>Full qualification (1,000)</b>: needed before you accept a model, vendor, instruction or rule change.</li>
+                <li><b>Full test (1,000)</b>: needed before you accept a model, vendor, instruction or rule change.</li>
               </ul>
             </Card>
             <Card title="Coming up" actions={<Button variant="ghost" size="sm" onClick={() => setTab("schedules")}>Schedules</Button>}>
@@ -172,7 +172,7 @@ function AddSchedule({ open, onClose, agents, onAdd }: { open: boolean; onClose:
       <div className="space-y-3">
         <label className="block text-[13px] text-text-3">Agent<select className={selectCls} value={agent} onChange={(e) => setAgent(e.target.value)}>{agents.map((a) => <option key={a}>{a}</option>)}</select></label>
         <label className="block text-[13px] text-text-3">Test<select className={selectCls} value={suite} onChange={(e) => setSuite(e.target.value)}>
-          {["Smoke test · 50", "Weekly health check · 100", "Monthly refresh · 300", "Full qualification · 1,000"].map((s) => <option key={s}>{s}</option>)}</select></label>
+          {["Smoke test · 50", "Weekly health check · 100", "Monthly refresh · 300", "Full test · 1,000"].map((s) => <option key={s}>{s}</option>)}</select></label>
         <label className="block text-[13px] text-text-3">When<select className={selectCls} value={when} onChange={(e) => setWhen(e.target.value)}>
           {["Every night 02:00", "Every Wednesday 02:00", "1st of the month", "When a model or vendor change is detected", "When instructions, knowledge or memory change"].map((s) => <option key={s}>{s}</option>)}</select></label>
       </div>

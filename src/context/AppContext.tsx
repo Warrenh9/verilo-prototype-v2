@@ -38,7 +38,7 @@ interface AppState {
   /** This workspace's agents: the worked example plus any connected through the direct-connect wizard. */
   agents: Agent[];
   addAgent: (a: Agent) => void;
-  /** Agent id → rule card ids the agent is tested against. */
+  /** Agent id → rulebook ids the agent is tested against. */
   mapping: Record<string, string[]>;
   setMapping: (agentId: string, cardIds: string[]) => void;
   schedules: Schedule[];
@@ -67,9 +67,9 @@ interface AppState {
 const Ctx = createContext<AppState | null>(null);
 
 const ROLE_LABEL: Record<Role, [string, string]> = {
-  policyOwner: ["Policy owner", "Signs rule cards"],
-  modelRisk: ["Model risk reviewer", "Works the review queue"],
-  auditor: ["Internal auditor", "Read-only, can re-check records"],
+  policyOwner: ["Policy owner", "Signs rulebooks · starts on To do"],
+  modelRisk: ["Model risk reviewer", "Works the review queue · starts on Human review"],
+  auditor: ["Internal auditor", "Read-only · starts on Evidence"],
 };
 
 function seed(ws: WorkspaceId): WorkspaceData {

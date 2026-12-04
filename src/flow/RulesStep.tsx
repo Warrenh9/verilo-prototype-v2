@@ -44,13 +44,13 @@ export function RulesStep() {
     setSigning(true);
     await signCard(sc.card.id, persona.title);
     setSigning(false);
-    toast({ tone: "success", title: "Rule card signed", body: "SHA-256 recorded. Run is unlocked." });
+    toast({ tone: "success", title: "Rulebook signed", body: "SHA-256 recorded. Run is unlocked." });
   };
 
   return (
     <div className="space-y-6">
-      <Card title="Rule card" actions={<Button icon={FileUp} size="sm" onClick={() => setLoading(true)} disabled={!persona.can.runQualification} disabledReason="Your role is read-only">Load documents</Button>}>
-        <div role="radiogroup" aria-label="Rule card" className="space-y-2">
+      <Card title="Rulebook" actions={<Button icon={FileUp} size="sm" onClick={() => setLoading(true)} disabled={!persona.can.runQualification} disabledReason="Your role is read-only">Load documents</Button>}>
+        <div role="radiogroup" aria-label="Rulebook" className="space-y-2">
           {cards.map((c) => {
             const on = c.card.id === sc.card.id;
             return (
@@ -68,7 +68,7 @@ export function RulesStep() {
         </div>
       </Card>
 
-      {sc.origin === "loaded" && <Callout tone="info" title="Built from your documents">Everything the engine computes now uses this card: the rule card view, sample cases, the settlement calculator and both planted traps. Agent results, votes and the overall score remain a scripted demo run.</Callout>}
+      {sc.origin === "loaded" && <Callout tone="info" title="Built from your documents">Everything the engine computes now uses this card: the rulebook view, sample cases, the settlement calculator and both planted traps. Agent results, votes and the overall score remain a scripted demo run.</Callout>}
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
         <Card title="Structured fields" padded={false}>
@@ -131,7 +131,7 @@ export function RulesStep() {
 
       <EnginePreview card={sc} />
 
-      <Card title="Rule card as code"><CodeBlock code={sc.text} caption={sc.origin === "demo" ? "Machine-readable rule card (what the test code checks against)" : "Rule card built from loaded documents"} /></Card>
+      <Card title="Rulebook as code"><CodeBlock code={sc.text} caption={sc.origin === "demo" ? "Machine-readable rulebook (what the test code checks against)" : "Rulebook built from loaded documents"} /></Card>
 
       <Card title="Policy owner's signature" highlight={sc.status === "Signed"}>
         {sc.status === "Signed" ? (
@@ -144,7 +144,7 @@ export function RulesStep() {
         ) : (
           <div className="flex flex-wrap items-center justify-between gap-4">
             <p className="max-w-xl text-[13px]">This card must be signed by the claims policy owner before the run can start. Signing records a SHA-256 hash of the card, the signer and the time.</p>
-            <Button variant="primary" icon={PenLine} loading={signing} onClick={sign} disabled={!persona.can.sign || (sc.origin === "demo" && !floodResolved)} disabledReason={!persona.can.sign ? "Only the policy owner can sign" : "Resolve the flood difference above first"}>Sign rule card</Button>
+            <Button variant="primary" icon={PenLine} loading={signing} onClick={sign} disabled={!persona.can.sign || (sc.origin === "demo" && !floodResolved)} disabledReason={!persona.can.sign ? "Only the policy owner can sign" : "Resolve the flood difference above first"}>Sign rulebook</Button>
           </div>
         )}
       </Card>

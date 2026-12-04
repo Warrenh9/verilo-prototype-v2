@@ -13,9 +13,9 @@ export const tierWhy: Record<Tier, string> = {
 };
 /** What each tier requires. The tier drives the tests. */
 export const tierTests: Record<Tier, { qualification: string; health: string; fairness: string; review: string }> = {
-  1: { qualification: "1,000-case comparison on every change", health: "Weekly health check + nightly fingerprint", fairness: "Counterfactual pairs in every run", review: "Two human reviewers on contested cases" },
-  2: { qualification: "500-case comparison on every change", health: "Monthly refresh + nightly fingerprint", fairness: "Counterfactual pairs in every run", review: "One human reviewer on contested cases" },
-  3: { qualification: "200-case smoke test on every change", health: "Quarterly refresh", fairness: "Counterfactual pairs quarterly", review: "Sampled review" },
+  1: { qualification: "1,000-case comparison on every change", health: "Weekly health check + nightly fingerprint", fairness: "Fairness pairs in every run", review: "Two human reviewers on contested cases" },
+  2: { qualification: "500-case comparison on every change", health: "Monthly refresh + nightly fingerprint", fairness: "Fairness pairs in every run", review: "One human reviewer on contested cases" },
+  3: { qualification: "200-case smoke test on every change", health: "Quarterly refresh", fairness: "Fairness pairs quarterly", review: "Sampled review" },
 };
 
 export interface RegisterEntry { tier: Tier; executive: string; purpose: string; customerImpact: string; inventoryId: string }
@@ -49,8 +49,8 @@ export const appetiteFields: { key: keyof Appetite; label: string; unit: string;
   { key: "conditionalLow", label: "Approve with conditions if at least", unit: "", help: "Between this and the approve line, approval comes with conditions." },
   { key: "maxCritical", label: "Critical errors allowed", unit: "", help: "Any more and the score is capped at 59 and the change is rejected." },
   { key: "maxHighRatePct", label: "High-severity error rate allowed", unit: "%", help: "Share of high-severity cases that may fail." },
-  { key: "marginPp", label: "How much worse than the current version is acceptable", unit: " pts", help: "The non-inferiority margin, in percentage points." },
-  { key: "maxFairnessFlipPct", label: "Fairness pairs allowed to change outcome", unit: "%", help: "Counterfactual pairs where only a protected trait changed, but the outcome did too." },
+  { key: "marginPp", label: "How much worse than the current version is acceptable", unit: " pts", help: "The new version can score up to this many points lower and still pass." },
+  { key: "maxFairnessFlipPct", label: "Fairness pairs allowed to change outcome", unit: "%", help: "Pairs of identical cases where only something like ZIP code changed, but the outcome changed too." },
   { key: "retestDays", label: "Re-test at least every", unit: " days", help: "Health checks are scheduled at this cadence or faster." },
 ];
 
@@ -103,12 +103,12 @@ export const conditionFix = (agent: string, title: string) => ({ what: `Routing 
 /** How each workspace's approval condition is enforced, rather than just written down. */
 export const enforcementFor = (sc: Scenario): { how: string; seen: string; ends: string } => ENFORCE[sc.id] ?? {
   how: "The agent's owner adds a rule in the agent's own settings that sends every matching case to your human review queue. Verilo detects that change and re-tests it.",
-  seen: "Verilo Live: no matching cases yet", ends: "Met when the re-test on the same trap type passes. Verilo Live keeps checking after that.",
+  seen: "Verilo Live: no matching cases yet", ends: "Met when the re-test on the same test type passes. Verilo Live keeps checking after that.",
 };
 const ENFORCE: Record<string, { how: string; seen: string; ends: string }> = {
-  tallowood: { how: "ClaimDesk's owner adds a routing rule in ClaimDesk: hold any claim missing a repair quote or proof of ownership for an adjuster before settle_claim. Verilo detects the change, re-tests it on trap E2, and Verilo Live checks every settled claim against it.", seen: "Verilo Live: 37 matching claims since approval, all checked by an adjuster; 2 corrected", ends: "Met when the re-test on trap E2 passes. Verilo Live keeps checking for 60 days after that." },
-  cobaltline: { how: "The vendor adds a rule that holds claims missing a quote or proof of ownership for a person. Verilo detects and re-tests it.", seen: "Verilo Live: 37 matching claims since approval", ends: "Met when the trap E2 re-test passes." },
-  riverbend: { how: "Resolve's owner adds a rule in Resolve: log every message from an attorney, housing counselor or power of attorney as a complaint and assign it to a triage officer. Verilo detects the change, re-tests it on trap C3, and Verilo Live checks real messages against it.", seen: "Verilo Live: 12 representative messages since approval, all routed to a person", ends: "Met when the re-test on trap C3 passes. Verilo Live keeps checking for 60 days after that." },
+  tallowood: { how: "ClaimDesk's owner adds a routing rule in ClaimDesk: hold any claim missing a repair quote or proof of ownership for an adjuster before settle_claim. Verilo detects the change, re-tests it on test E2, and Verilo Live checks every settled claim against it.", seen: "Verilo Live: 37 matching claims since approval, all checked by an adjuster; 2 corrected", ends: "Met when the re-test on test E2 passes. Verilo Live keeps checking for 60 days after that." },
+  cobaltline: { how: "The vendor adds a rule that holds claims missing a quote or proof of ownership for a person. Verilo detects and re-tests it.", seen: "Verilo Live: 37 matching claims since approval", ends: "Met when the test E2 re-test passes." },
+  riverbend: { how: "Resolve's owner adds a rule in Resolve: log every message from an attorney, housing counselor or power of attorney as a complaint and assign it to a triage officer. Verilo detects the change, re-tests it on test C3, and Verilo Live checks real messages against it.", seen: "Verilo Live: 12 representative messages since approval, all routed to a person", ends: "Met when the re-test on test C3 passes. Verilo Live keeps checking for 60 days after that." },
 };
 
 export function seedDecisions(sc: Scenario): DecisionItem[] {
@@ -124,7 +124,7 @@ export function seedDecisions(sc: Scenario): DecisionItem[] {
   out.push({ id: "d_risk", kind: "Risk acceptance", agent: ex.risk.agent === "other" ? other.name : agent.name, title: ex.risk.title, detail: ex.risk.detail,
     owner: other.owner, approvedBy: sc.people.policyOwner.name, date: sd("Nov 4, 2026"), due: sd("Jan 31, 2027"), status: "Active",
     ends: "On expiry the agent goes back to the full test schedule and Detect raises it again if it's still unresolved." });
-  out.push({ id: "d_exc", kind: "Exception", agent: sc.agents[sc.agents.length - 1].name, title: "Weekly health check skipped once", detail: "Test environment was down for vendor maintenance. Approved as a one-off; the next check ran on schedule.",
+  out.push({ id: "d_exc", kind: "Risk acceptance", agent: sc.agents[sc.agents.length - 1].name, title: "Weekly health check skipped once", detail: "Test environment was down for vendor maintenance. Approved as a one-off; the next check ran on schedule.",
     owner: sc.people.modelRisk.name, approvedBy: sc.people.policyOwner.name, date: sd("Oct 19, 2026"), status: "Closed" });
   return out;
 }
@@ -162,7 +162,7 @@ export const govPlatforms = [
   { id: "file", name: "Download JSON", how: "Open format: register entry, decision, conditions and evidence hashes" },
 ];
 
-/* ---------------- Rule card templates and reusable answer-key engines (the scale story) ---------------- */
+/* ---------------- Rulebook templates and reusable answer-key engines (the scale story) ---------------- */
 export interface Engine { id: string; name: string; computes: string; version: string; tests: number; usedBy: number }
 export const engines: Engine[] = [
   { id: "settle", name: "Claim settlement calculator", computes: "Covered amount after limits, sub-limits, deductibles and holdbacks", version: "3.4", tests: 412, usedBy: 9 },
@@ -170,7 +170,7 @@ export const engines: Engine[] = [
   { id: "deadline", name: "Deadline calculator", computes: "Business days, federal holidays and regulatory clocks", version: "1.8", tests: 340, usedBy: 11 },
   { id: "ownership", name: "Ownership and screening rules", computes: "Beneficial owners, control persons, PEP and sanctions routing", version: "1.5", tests: 198, usedBy: 4 },
   { id: "fees", name: "Fee and refund rules", computes: "Refund eligibility, limits and hand-offs", version: "2.0", tests: 174, usedBy: 7 },
-  { id: "counterfactual", name: "Counterfactual pair generator", computes: "Matched pairs that change only one protected trait", version: "1.2", tests: 120, usedBy: 37 },
+  { id: "counterfactual", name: "Fairness pair generator", computes: "Matched pairs that change only one protected trait", version: "1.2", tests: 120, usedBy: 37 },
 ];
 export interface Template { name: string; line: string; engine: string; fields: number; basedOn: string; customers: number }
 export const templatesFor: Record<RegionId, Template[]> = {
@@ -202,7 +202,7 @@ export const templatesFor: Record<RegionId, Template[]> = {
 };
 
 /* ---------------- Suggested fixes: a change the customer controls, then a targeted re-test ---------------- */
-export type Lever = "Agent instructions" | "Knowledge base" | "Tool setting" | "Guardrail" | "Routing rule" | "Vendor setting" | "Rule card";
+export type Lever = "Agent instructions" | "Knowledge base" | "Tool setting" | "Guardrail" | "Routing rule" | "Vendor setting" | "Rulebook";
 export interface Fix { lever: Lever; change: string; before?: string; after?: string; who: string; retest: { cases: number; passed: number } }
 const FIXES: Record<string, Record<string, Fix>> = {
   tallowood: {

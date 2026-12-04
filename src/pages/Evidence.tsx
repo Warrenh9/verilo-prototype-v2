@@ -22,8 +22,8 @@ const list = (x: unknown) => (Array.isArray(x) ? x.join(" and ") : String(x ?? "
 function readOut(e: LedgerEntry, pack: EvidencePack, people: string): { title: string; what: string; who: string; recorded: string } {
   const p = e.payload as P;
   switch (e.type) {
-    case "Rule card signed": return { title: "The rules were signed", who: String(p.signer),
-      what: `${p.signer} signed rule card ${p.ruleCard}. From here the rules can't change without a new signature.`, recorded: "The full text of the signed rule card" };
+    case "Rulebook signed": return { title: "The rules were signed", who: String(p.signer),
+      what: `${p.signer} signed rulebook ${p.ruleCard}. From here the rules can't change without a new signature.`, recorded: "The full text of the signed rulebook" };
     case "Seed committed": return { title: "The test set was locked before it was made", who: "Verilo (automatic)",
       what: "Verilo sealed the recipe for the test cases before creating any of them, so nobody could swap in easier cases afterwards.", recorded: "A seal of the test-set recipe. The recipe itself is revealed at the end so the seal can be checked" };
     case "Suite generated": return { title: "The test cases were created", who: "Verilo (automatic)",

@@ -13,7 +13,7 @@ const tone = (s: DecisionStatus) => (s === "Open" || s === "Active" ? "warning" 
 const today = () => new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 
 export function DecisionsPage() {
-  const { decisions, addDecision, updateDecision, agents, persona, workspace } = useApp();
+  const { decisions, addDecision, updateDecision, agents, persona, workspace, presenter } = useApp();
   const toast = useToast();
   const nav = useNavigate();
   const [tab, setTab] = useState<Tab>("all");
@@ -25,7 +25,7 @@ export function DecisionsPage() {
   const openConds = decisions.filter((d) => d.kind === "Condition" && d.status === "Open").length;
   const waitingOwner = decisions.filter((d) => stageOf(d) === 0 && d.status === "Open").length;
   const ownerChange = (d: DecisionItem) => { updateDecision(d.id, { stage: 1, fixChange: { ...conditionFix(d.agent, d.title === "Condition on approval" ? d.detail : d.title), detected: today() } });
-    toast({ tone: "info", title: "Change detected", body: `Verilo found a new version of ${d.agent} and linked it to this condition. It's listed in Detect changes.` }); };
+    toast({ tone: "info", title: "Change detected", body: `Verilo found a new version of ${d.agent} and linked it to this condition. It's listed under To do: Changes found.` }); };
   const retest = (d: DecisionItem) => { setRetesting(true); updateDecision(d.id, { stage: 2 });
     setTimeout(() => { updateDecision(d.id, { stage: 3, status: "Met", evidence: `ep_${Date.now().toString(36)}`, enforcement: d.enforcement && { ...d.enforcement, seen: "Re-test passed on every matching case. Verilo Live keeps checking real decisions." } });
       setRetesting(false); toast({ tone: "success", title: "Condition met", body: "The changed version passed the re-test. Evidence sealed in the audit log." }); }, 1800); };
@@ -35,8 +35,8 @@ export function DecisionsPage() {
 
   return (
     <>
-      <PageHeader title="Decisions and conditions" description={`What people decided after Verilo's recommendation: changes approved or held, the conditions ${workspace.name}'s teams are putting in place (Verilo checks them, it never edits the agent), and risks accepted with an expiry date.`}
-        actions={<><GovExportButton /><Button variant="primary" icon={Plus} disabled={!canAct} disabledReason="Your role can view but not record decisions" onClick={() => setAdding(true)}>Record exception or risk acceptance</Button></>} />
+      <PageHeader title="Decisions record" description={`What people decided after Verilo's recommendation: changes approved or held, the conditions ${workspace.name}'s teams are putting in place (Verilo checks them, it never edits the agent), and risks accepted with an expiry date.`}
+        actions={<><GovExportButton /><Button variant="primary" icon={Plus} disabled={!canAct} disabledReason="Your role can view but not record decisions" onClick={() => setAdding(true)}>Record a risk acceptance</Button></>} />
 
       <div className="mb-6 grid grid-cols-2 gap-4 xl:grid-cols-4">
         <StatTile label="Open conditions" value={openConds} icon={CalendarClock} tone={openConds ? "warning" : undefined} hint={!openConds ? "None open" : waitingOwner ? `${waitingOwner} waiting for the owner's change` : "Changes made, being re-tested"} onClick={() => setTab("conditions")} cta="See conditions" />
@@ -49,14 +49,14 @@ export function DecisionsPage() {
         { key: "all", label: "All", count: decisions.length },
         { key: "decided", label: "Changes decided", count: decisions.filter(isGo).length },
         { key: "conditions", label: "Conditions", count: decisions.filter((d) => d.kind === "Condition").length },
-        { key: "exceptions", label: "Risk acceptances and exceptions", count: decisions.filter((d) => d.kind === "Exception" || d.kind === "Risk acceptance").length },
+        { key: "exceptions", label: "Risk acceptances", count: decisions.filter((d) => d.kind === "Risk acceptance").length },
       ]} />
 
       <Card padded={false}>
         <DataTable<DecisionItem> rows={rows} rowKey={(r) => r.id} onRowClick={setOpen}
           empty="Nothing recorded yet."
           columns={[
-            { key: "kind", header: "Type", render: (r) => <span className="text-text-2">{r.kind}</span>, nowrap: true },
+            { key: "kind", header: "Type", render: (r) => <span className="text-text-2">{isGo(r) ? "Change decided" : r.kind}</span>, nowrap: true },
             { key: "agent", header: "Agent", render: (r) => r.agent },
             { key: "title", header: "What", render: (r) => <div><div className="font-medium text-text">{r.title}</div><div className="line-clamp-1 text-[12px] text-text-3">{r.detail}</div></div> },
             { key: "owner", header: "Owner", render: (r) => r.owner },
@@ -71,7 +71,7 @@ export function DecisionsPage() {
         {cur && (
           <div className="space-y-5">
             <p className="text-[14px] text-text-2">{cur.detail}</p>
-            {cur.kind === "Condition" && <ConditionLoop d={cur} retesting={retesting} canAct={canAct} onOwnerChange={() => ownerChange(cur)} onRetest={() => retest(cur)} onDetect={() => nav("/detect#fixes")} />}
+            {cur.kind === "Condition" && <ConditionLoop d={cur} demo={presenter} retesting={retesting} canAct={canAct} onOwnerChange={() => ownerChange(cur)} onRetest={() => retest(cur)} onDetect={() => nav("/detect#fixes")} />}
             {cur.kind !== "Condition" && cur.enforcement && <div className="rounded-lg border border-border bg-bg-subtle p-3 text-[13px]"><div className="text-[12px] text-text-3">How it's put in place</div><div className="text-text">{cur.enforcement.how}</div><div className="mt-1 text-text-2">{cur.enforcement.seen}</div></div>}
             {cur.ends && <div className="text-[13px]"><span className="text-text-3">When it ends: </span><span className="text-text-2">{cur.ends}</span></div>}
             <KeyValue items={[
@@ -102,7 +102,7 @@ const STEP_TEXT = [
   "Re-testing the changed version on every case the condition covers.",
   "The changed version passed the re-test. Verilo Live keeps checking real decisions against it.",
 ];
-function ConditionLoop({ d, retesting, canAct, onOwnerChange, onRetest, onDetect }: { d: DecisionItem; retesting: boolean; canAct: boolean; onOwnerChange: () => void; onRetest: () => void; onDetect: () => void }) {
+function ConditionLoop({ d, demo, retesting, canAct, onOwnerChange, onRetest, onDetect }: { d: DecisionItem; demo?: boolean; retesting: boolean; canAct: boolean; onOwnerChange: () => void; onRetest: () => void; onDetect: () => void }) {
   const stage = stageOf(d)!;
   return (
     <div className="space-y-3 rounded-lg border border-border bg-bg-subtle p-3 text-[13px]">
@@ -110,10 +110,10 @@ function ConditionLoop({ d, retesting, canAct, onOwnerChange, onRetest, onDetect
       <p className="text-text">{STEP_TEXT[stage]}</p>
       {d.enforcement && <div><div className="text-[12px] text-text-3">How it's put in place</div><div className="text-text-2">{d.enforcement.how}</div></div>}
       {d.fixChange && <div className="rounded-md border border-border bg-bg p-2.5"><div className="text-[12px] text-text-3">The owner's change, found by Detect · {d.fixChange.detected}</div><div className="text-text">{d.fixChange.what}</div>
-        <button className="mt-1 text-[12px] font-medium text-brand-ink hover:underline" onClick={onDetect}>See it in Detect changes</button></div>}
+        <button className="mt-1 text-[12px] font-medium text-brand-ink hover:underline" onClick={onDetect}>See it in Changes found</button></div>}
       {d.enforcement && stage > 0 && <div className="text-[12px] text-text-3">{d.enforcement.seen}</div>}
       <div className="flex flex-wrap gap-2">
-        {stage === 0 && <Button onClick={onOwnerChange} disabled={!canAct} disabledReason="Your role can view but not act">Demo: the owner makes the change</Button>}
+        {stage === 0 && demo && <Button onClick={onOwnerChange} disabled={!canAct} disabledReason="Your role can view but not act">Demo: the owner makes the change</Button>}
         {(stage === 1 || stage === 2) && <Button variant="primary" loading={retesting || stage === 2} onClick={onRetest} disabled={!canAct} disabledReason="Your role can view but not act">Re-test the changed version</Button>}
       </div>
     </div>
@@ -121,18 +121,16 @@ function ConditionLoop({ d, retesting, canAct, onOwnerChange, onRetest, onDetect
 }
 
 function AddModal({ open, onClose, agents, onSave }: { open: boolean; onClose: () => void; agents: string[]; onSave: (x: Pick<DecisionItem, "kind" | "agent" | "title" | "detail" | "due">) => void }) {
-  const [kind, setKind] = useState<DecisionKind>("Risk acceptance");
+  const kind: DecisionKind = "Risk acceptance";
   const [agent, setAgent] = useState(agents[0]);
   const [title, setTitle] = useState("Go live while the fairness review finishes");
   const [detail, setDetail] = useState("Two counterfactual pairs changed outcome near the referral line. Accepting for 30 days with weekly re-tests and human review of every referral decision in the affected ZIP codes.");
   const [due, setDue] = useState(sd("Dec 14, 2026"));
   const field = "mt-1 w-full rounded-md border border-border bg-bg px-3 py-2 text-[13px]";
   return (
-    <Modal open={open} onClose={onClose} title="Record an exception or risk acceptance" width={560}
+    <Modal open={open} onClose={onClose} title="Record a risk acceptance" width={560}
       footer={<><Button onClick={onClose}>Cancel</Button><Button variant="primary" disabled={!title.trim()} onClick={() => onSave({ kind, agent, title, detail, due })}>Record</Button></>}>
       <div className="space-y-3 text-[13px]">
-        <label className="block text-text-2">Type
-          <select className={field} value={kind} onChange={(e) => setKind(e.target.value as DecisionKind)}><option>Risk acceptance</option><option>Exception</option></select></label>
         <label className="block text-text-2">Agent
           <select className={field} value={agent} onChange={(e) => setAgent(e.target.value)}>{agents.map((a) => <option key={a}>{a}</option>)}</select></label>
         <label className="block text-text-2">What is being accepted

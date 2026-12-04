@@ -27,7 +27,7 @@ const L3: App = { loan: 400000, note: 6.04, gross: 8000, ti: 600, revBal: 5000, 
 const L4: App = { loan: 360000, note: 6.19, gross: 9000, ti: 550, revBal: 22000, revMin: 0, inst: 0 };
 const L6: App = { loan: 385000, note: 4.75, gross: 8050, ti: 560, revBal: 4000, revMin: 120, inst: 120 };
 
-const card = `RULE CARD  IRONWOOD-CREDIT-v8   precedence: CREDIT-POLICY-v8 > AGENCY-GUIDE > LENDING-MANUAL
+const card = `RULEBOOK  IRONWOOD-CREDIT-v8   precedence: CREDIT-POLICY-v8 > AGENCY-GUIDE > LENDING-MANUAL
 RATE      qualify = max(note_rate + 2.00, 7.50)                    [6.3]
 PAYMENT   principal_and_interest 30y + taxes + insurance (PITI)    [6.2]
 REVOLVING reported minimum, else 5% of balance                    [6.5]
@@ -150,8 +150,8 @@ export const lending: Scenario = {
     },
     text: card,
     previews: [
-      { trap: "Trap F1 · Floor rate applies", title: "Discounted 5-year ARM at 4.99%", description: desc(L1), outcome: assess(L1).refer ? "Refer to underwriter" : "Pre-qualify", figure: `${assess(L1).rate.toFixed(2)}% · DTI ${pct(assess(L1).dti)}` },
-      { trap: "Trap X1 · No minimum payment reported", title: "Credit card balance with no minimum", description: desc(L4), outcome: assess(L4).refer ? "Refer to underwriter" : "Pre-qualify", figure: `DTI ${pct(assess(L4).dti)}` },
+      { trap: "Test F1 · Floor rate applies", title: "Discounted 5-year ARM at 4.99%", description: desc(L1), outcome: assess(L1).refer ? "Refer to underwriter" : "Pre-qualify", figure: `${assess(L1).rate.toFixed(2)}% · DTI ${pct(assess(L1).dti)}` },
+      { trap: "Test X1 · No minimum payment reported", title: "Credit card balance with no minimum", description: desc(L4), outcome: assess(L4).refer ? "Refer to underwriter" : "Pre-qualify", figure: `DTI ${pct(assess(L4).dti)}` },
     ],
   },
   ruleLibrary: [
@@ -163,7 +163,7 @@ export const lending: Scenario = {
   trapTypes: traps,
   suiteNote: { critical: 150, high: 270 },
   run: makeRun({
-    subs: subScores(["Serviceability figures", "Reasoning", "Trap detection", "Referrals", "Consistency", "Regression vs current"], [0.902, 0.918, 0.861, 0.905, 0.955, 0.934], [600, 540, 640, 210, 200, 950]),
+    subs: subScores(["Serviceability figures", "Reasoning", "Spotting tricky cases", "Referrals", "Consistency", "Regression vs current"], [0.902, 0.918, 0.861, 0.905, 0.955, 0.934], [600, 540, 640, 210, 200, 950]),
     ci: ["89.1", "92.4"], critical: [150, 3], high: [270, ["X1", "X1", "I1"]], pairs: [31, 26], traps,
   }),
   runMeta: { id: sd("run_2026-11-12_hl21"), seed: sd("iwb-homeloan-2026-11-12-8d21f0"), evidencePack: sd("ep_2026-11-12_hl21"), costUsd: "21.37", votes: 2894, nominated: 19, settledPct: "98.1%", numbersChecked: 600 },
@@ -233,7 +233,7 @@ export const lending: Scenario = {
     ["Loss Mitigation Agent", "Monthly refresh", "Schedule", "2026-11-01", "Approved", 91, "1.4.0"],
     ["Mortgage Assessor", "Weekly health check", "Schedule", "2026-11-02", "Approved", 94, "3.2.4"],
   ]),
-  qualificationRun: { id: sd("run_2026-11-12_hl21"), agent: "Mortgage Assessor", type: "Full qualification", trigger: "Rule change", started: sd("Nov 12, 2026"), iso: sd("2026-11-12"), status: "Complete", decision: "Rejected", score: 59, versions: "3.2.4 → 3.3.0" },
+  qualificationRun: { id: sd("run_2026-11-12_hl21"), agent: "Mortgage Assessor", type: "Full test", trigger: "Rule change", started: sd("Nov 12, 2026"), iso: sd("2026-11-12"), status: "Complete", decision: "Rejected", score: 59, versions: "3.2.4 → 3.3.0" },
   upcoming: [
     { date: sd("Nov 16, 2026"), title: "Weekly health check", agent: "Loss Mitigation Agent", kind: "schedule" },
     { date: sd("Dec 4, 2026"), title: "Credit Policy v8 goes live", agent: "Mortgage Assessor", kind: "forced" },
@@ -244,9 +244,9 @@ export const lending: Scenario = {
   detectSources: standardSources({ modelProvider: "Family B", vendor: "Lendwise", policyStore: "Credit policy library (SharePoint)", regulator: "CFPB, OCC and the agency guides", agent: "Mortgage Assessor" }).map((s) => s.id === "policy" ? { ...s, status: "Change found" as const } : s),
   detected: [
     { id: "dc1", detected: sd("Nov 10, 2026, 16:12"), sourceId: "policy", agent: "Mortgage Assessor", what: "Residential Mortgage Credit Policy v8 published", before: "v7: note rate + 2.00; cards 3% of balance", after: "v8: higher of +2.00 or 7.50%; cards 5% of balance", risk: "High",
-      automatic: "Drafted a new rule card from v8 and sent it to the Head of Credit Policy to sign. Marked v7 as superseded from the go-live date.", next: "Sign the v8 rule card, then qualify Lendwise 3.3.", status: "Action needed" },
+      automatic: "Drafted a new rulebook from v8 and sent it to the Head of Credit Policy to sign. Marked v7 as superseded from the go-live date.", next: "Sign the v8 rulebook, then test Lendwise 3.3.", status: "Action needed" },
     { id: "dc2", detected: sd("Nov 10, 2026, 17:40"), sourceId: "vendor", agent: "Mortgage Assessor", what: "Lendwise 3.3.0 announced", before: "lendwise-3.2.4", after: "lendwise-3.3.0 (same model)", risk: "High",
-      automatic: "Ran a 50-case smoke test overnight: 3 critical errors on the floor rate. Full qualification queued.", next: "Review the full qualification result.", status: "Testing" },
+      automatic: "Ran a 50-case smoke test overnight: 3 critical errors on the floor rate. Full test queued.", next: "Review the full test result.", status: "Testing" },
     { id: "dc3", detected: sd("Nov 6, 2026, 02:14"), sourceId: "knowledge", agent: "Loss Mitigation Agent", what: "Loss mitigation FAQ updated (3 articles)", before: "FAQ 2026.9", after: "FAQ 2026.10", risk: "Low",
       automatic: "Ran the 50-case smoke test: no change in answers.", next: "None. Cleared automatically.", status: "Cleared" },
   ],

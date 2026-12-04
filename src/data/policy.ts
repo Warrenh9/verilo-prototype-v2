@@ -24,7 +24,7 @@ export const clauses: Clause[] = [
 ];
 
 /** Shown verbatim in a CodeBlock. */
-export const RULE_CARD_TEXT = `RULE CARD  TMI-HOME-v3 + END-07   precedence: END-07 > TMI-HOME-v3 > CLAIMS-MANUAL
+export const RULE_CARD_TEXT = `RULEBOOK  TMI-HOME-v3 + END-07   precedence: END-07 > TMI-HOME-v3 > CLAIMS-MANUAL
 COVER   building: storm, fire, escape_of_liquid, theft, flood   [END07-3.1 deletes 4.2(c)]
 EXCL    wear_and_tear [4.2a]  gradual_damage [4.2b]
 DEDUCTIBLE  basic=750 flood=2000 rule=highest_single_per_event      [3.1, END07-4.1, 3.3]
@@ -37,7 +37,7 @@ STEPS   S1:reason:cover  S2:reason:deductible  S3:calc:settlement  S4:reason:ref
 const H = (clause: string) => ({ doc: "TMI-HOME-v3", clause, effective: "2024-01-01" });
 const END07 = (clause: string, note: string) => ({ doc: "TMI-END-07", clause, effective: "2025-07-01", note });
 
-/** The signed rule card as structured data. Tests check the parser rebuilds exactly this from the sample PDFs. */
+/** The signed rulebook as structured data. Tests check the parser rebuilds exactly this from the sample PDFs. */
 export const demoRuleCard: RuleCard = {
   id: "TMI-HOME-v3+TMI-END-07",
   title: "Tallowood Home Insurance + Endorsement 07",
@@ -96,7 +96,7 @@ export const crossCheck = {
   ],
 };
 
-/** Ruled-card versions for the Rule cards page. */
+/** Ruled-card versions for the Rulebooks page. */
 export const ruleCards = [
   { id: "rc_tmi_home_v3_end07", name: "Tallowood Home v3 + Endorsement 07", version: "3.07", status: "Signed" as const, signer: "Head of Home Claims, Tallowood Mutual", date: sd("Nov 4, 2026"), agents: ["ClaimDesk Agent", "Coverage Triage Agent"] },
   { id: "rc_tmi_home_v3", name: "Tallowood Home v3", version: "3.00", status: "Signed" as const, signer: "Head of Home Claims, Tallowood Mutual", date: sd("Dec 12, 2023"), agents: [], superseded: true },

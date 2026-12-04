@@ -12,7 +12,7 @@ import { decisionHeadline, decisionWord, useOutcome } from "./outcome";
 import { versionsFor } from "./versions";
 import { cn } from "../lib/cn";
 import { FairnessCard, FixSuggestion, GovExportButton } from "../components/governance";
-import { enforcementFor, fixFor } from "../data/governance";
+import { enforcementFor, fairnessFor, fixFor } from "../data/governance";
 import { RecordDecision } from "./RecordDecision";
 import { tierLabel } from "../data/governance";
 
@@ -27,7 +27,8 @@ export function DecisionStep() {
   const [detail, setDetail] = useState(false);
   const [open, setOpen] = useState<CaseRow | null>(null);
   const [sendOpen, setSendOpen] = useState(false);
-  const { scenario: sc, agents, workspace, appetite, register } = useApp();
+  const { scenario: sc, agents, workspace, appetite, register, presenter } = useApp();
+  const [full, setFull] = useState(false);
   const [approver, setApprover] = useState(sc.reviewers[0].name);
   const card = q.selectedCard!;
   const { rows, result, findings, input } = useOutcome();
@@ -36,6 +37,7 @@ export function DecisionStep() {
   const agent = agents.find((a) => a.id === q.agentId) ?? agents[0];
   const v = versionsFor(sc, agent.id);
   const ni = result.nonInferiority;
+  const fairness = fairnessFor(sc);
   const failedGate = result.gates.find((g) => !g.pass);
   const rejectText = simulate && sc.simulate ? sc.simulate.reject : findings[0] ? `${findings[0].finding}${findings[0].count > 1 ? ` (${findings[0].count} cases)` : ""}.` : failedGate?.detail;
   const pairsWord = ni.pass ? (ni.diffPp >= 0 ? <span className="text-success">Yes.</span> : <span className="text-warning">Yes, but only just.</span>) : <span className="text-danger">No.</span>;
@@ -48,7 +50,7 @@ export function DecisionStep() {
 
   return (
     <div className="space-y-6">
-      {card.origin === "loaded" && <Callout tone="info" title="Agent results: scripted demo run">Code verdicts in the cases table use the rule card built from your documents. Agent answers, votes and the overall score are scripted.</Callout>}
+      {card.origin === "loaded" && <Callout tone="info" title="Agent results: scripted demo run">Code verdicts in the cases table use the rulebook built from your documents. Agent answers, votes and the overall score are scripted.</Callout>}
 
       <Card padded={false}>
         <div className="grid grid-cols-1 gap-6 p-6 md:grid-cols-[auto_1fr]">
@@ -71,10 +73,8 @@ export function DecisionStep() {
             <div className="mt-4 flex flex-wrap items-center gap-2">
               <Button variant="primary" icon={FileCheck2} onClick={() => nav("/evidence")}>Open audit log</Button>
               <Button icon={FileDown} onClick={() => nav("/report")}>Download board report</Button>
-              <Button icon={Send} onClick={() => setSendOpen(true)}>Send to nominated approver</Button>
-              <GovExportButton />
             </div>
-            {sc.simulate && (
+            {sc.simulate && presenter && (
               <div className="mt-4 rounded-lg border border-border bg-bg-subtle px-4 py-3">
                 <Switch checked={simulate} onChange={setSimulate} label={<span><span className="font-medium text-text">Simulate one critical failure</span>: {sc.simulate.text}</span>} />
               </div>
@@ -91,8 +91,27 @@ export function DecisionStep() {
         </Callout>
       ))}
 
+      {findings.some((x) => fixFor(sc.id, x.trap)) && (
+        <Card title="How to fix it" actions={<span className="text-[12px] text-text-3">Changes within your control</span>}>
+          <p className="mb-3 text-[13px] text-text-3">For each finding, Verilo looks at what the failing cases have in common and points to the setting that caused it: the agent's instructions, its knowledge, a tool or platform setting, or a routing rule. You make the change; Verilo re-tests it.</p>
+          <div className="space-y-3">{findings.map((x) => <FixSuggestion key={x.trap} trap={x.trap} finding={x.finding} />)}</div>
+        </Card>
+      )}
+
+      {fairness.flips > 0 && <FairnessCard compact />}
+
       <RecordDecision result={result} current={v.current.label} candidate={v.candidate.label} agentName={agent.name} />
 
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-bg px-4 py-3">
+        <div className="text-[13px] text-text-2">{full ? "Showing everything behind the recommendation." : "The score breakdown, every check, the old-versus-new comparison, fairness and each test case."}</div>
+        <Button onClick={() => setFull(!full)}>{full ? "Hide the full detail" : "See the full detail"}</Button>
+      </div>
+
+      {full && (<>
+      <div className="flex flex-wrap gap-2">
+        <Button icon={Send} onClick={() => setSendOpen(true)}>Send to nominated approver</Button>
+        <GovExportButton />
+      </div>
       <Card title="What went wrong" actions={<span className="text-[12px] text-text-3">From the {rows.length} sample cases below · amounts checked by code</span>}>
         {findings.length === 0 ? <p className="text-[13px] text-text-3">No failures in the sample cases.</p> : <table className="w-full text-[13px]">
           <thead className="text-left text-text-3"><tr><th className="pb-2 font-medium">Finding</th><th className="pb-2 font-medium">Policy clause</th><th className="pb-2 font-medium">Impact</th><th className="pb-2 font-medium">Severity</th></tr></thead>
@@ -109,15 +128,9 @@ export function DecisionStep() {
         </table>}
       </Card>
 
-      {findings.some((x) => fixFor(sc.id, x.trap)) && (
-        <Card title="How to fix it" actions={<span className="text-[12px] text-text-3">Changes within your control</span>}>
-          <p className="mb-3 text-[13px] text-text-3">For each finding, Verilo looks at what the failing cases have in common and points to the setting that caused it: the agent's instructions, its knowledge, a tool or platform setting, or a routing rule. You make the change; Verilo re-tests it.</p>
-          <div className="space-y-3">{findings.map((x) => <FixSuggestion key={x.trap} trap={x.trap} finding={x.finding} />)}</div>
-        </Card>
-      )}
 
       <div className="flex justify-end">
-        <Switch checked={detail} onChange={setDetail} label="Show statistical detail" />
+        <Switch checked={detail} onChange={setDetail} label="Show technical detail" />
       </div>
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
@@ -153,13 +166,13 @@ export function DecisionStep() {
       <Card title="Cases" padded={false} actions={<span className="text-[12px] text-text-3">Sample of {rows.length} from {input.pairs.n.toLocaleString()} · checked against the answer key in code</span>}>
         <DataTable<CaseRow> rows={rows} rowKey={(r) => r.id} onRowClick={setOpen} pageSize={12}
           filters={[
-            { key: "trap", label: "Trap", options: [...new Set(rows.map((r) => r.trapType))].sort(), get: (r) => r.trapType },
+            { key: "trap", label: "Test type", options: [...new Set(rows.map((r) => r.trapType))].sort(), get: (r) => r.trapType },
             { key: "sev", label: "Severity", options: ["Critical", "High", "Medium"], get: (r) => SEV[r.severity] },
             { key: "out", label: "Outcome", options: ["Pass", "Fail", "Nominated review"], get: (r) => r.outcome },
           ]}
           columns={[
             { key: "id", header: "Case", nowrap: true, render: (r) => <Mono>{r.id}</Mono> },
-            { key: "trap", header: "Trap", render: (r) => <Badge>{r.trapType}</Badge> },
+            { key: "trap", header: "Test type", render: (r) => <Badge>{r.trapType}</Badge> },
             { key: "title", header: "Scenario", render: (r) => <span className="text-text">{r.title}</span> },
             { key: "sev", header: "Severity", render: (r) => SEV[r.severity] },
             { key: "verdict", header: "Result", render: (r) => <span className={cn(!r.pass && r.outcome === "Fail" && "text-danger")}>{r.summary}</span> },
@@ -167,6 +180,7 @@ export function DecisionStep() {
             { key: "out", header: "Outcome", nowrap: true, render: (r) => <DecisionPill label={r.outcome} /> },
           ]} />
       </Card>
+      </>)}
 
       <Drawer open={!!open} onClose={() => setOpen(null)} width={640} title={open?.title ?? ""} subtitle={open && <span className="inline-flex items-center gap-2"><Mono>{open.id}</Mono><Badge>{open.trapType}</Badge>{SEV[open.severity]}</span>}>
         {open && (

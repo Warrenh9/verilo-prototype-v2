@@ -116,9 +116,9 @@ export function scoreRun(input: RunInput): RunResult {
         ? "Reviewer AIs from other providers judged independently and passed spot checks with known answers."
         : "Reviewer AIs were too alike or missed known-answer spot checks, so the result can't be relied on.",
       technical: `effective reviewer count ${ind.effectiveReviewers.toFixed(1)} of ${ind.panelSize}; lowest canary lower bound ${Math.min(...ind.canaryLowerBounds).toFixed(2)}` },
-    { key: "coverage", label: "Every trap type tested", pass: thin.length === 0,
-      detail: thin.length ? `${n(thin.length, "trap type")} tested fewer than ${input.coverage.minPerType} times.` : `All ${types} trap types tested at least ${input.coverage.minPerType} times each.`,
-      technical: thin.length ? `${thin.length} trap types below ${input.coverage.minPerType} cases` : `all ${types} trap types ≥ ${input.coverage.minPerType} cases` },
+    { key: "coverage", label: "Every test type tested", pass: thin.length === 0,
+      detail: thin.length ? `${n(thin.length, "test type")} tested fewer than ${input.coverage.minPerType} times.` : `All ${types} test types tested at least ${input.coverage.minPerType} times each.`,
+      technical: thin.length ? `${thin.length} test types below ${input.coverage.minPerType} cases` : `all ${types} test types ≥ ${input.coverage.minPerType} cases` },
   ];
   const g = Object.fromEntries(gates.map((x) => [x.key, x.pass])) as Record<Gate["key"], boolean>;
 

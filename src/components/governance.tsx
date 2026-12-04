@@ -141,7 +141,7 @@ export function FixSuggestion({ trap, finding }: { trap: string; finding: string
           : <Button size="sm" icon={FlaskConical} loading={state === "running"} onClick={run}>Test this fix on {fix.retest.cases} targeted cases</Button>}
         <Button size="sm" disabled={tracked || !(persona.can.sign || persona.can.review)} disabledReason={tracked ? "Already tracked" : "Your role can't add actions"}
           onClick={() => { setTracked(true); addDecision({ id: `d_fix_${trap}_${Date.now()}`, kind: "Condition", agent: agent.name, title: `Fix: ${fix.lever.toLowerCase()} change`, detail: fix.change, owner: fix.who, approvedBy: persona.name, date: sd("Nov 12, 2026"), due: sd("Dec 3, 2026"), status: "Open" });
-            toast({ tone: "success", title: "Added to Decisions", body: `Owner: ${fix.who}. A full re-test runs once it's marked done.` }); }}>{tracked ? "Tracked in Decisions" : "Track in Decisions"}</Button>
+            toast({ tone: "success", title: "Added to To do", body: `Owner: ${fix.who}. When they make the change, Verilo detects it and re-tests.` }); }}>{tracked ? "Added to To do" : "Add to To do"}</Button>
       </div>
       {state === "done" && <p className="mt-2 text-[12px] text-text-3">Targeted re-test against a copy of the agent with the change applied. Apply it in your own system, then Verilo runs the full 1,000-case comparison before you decide.</p>}
     </div>

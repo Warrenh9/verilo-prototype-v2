@@ -21,7 +21,7 @@ function key(o: { complaint: boolean; received: string; kind?: "standard" | "eft
   return `Complaint · ${ack} · final response by ${fmtD(new Date(r.getTime() + 30 * DAY))} (30 days) · include escalation rights`;
 }
 
-const card = `RULE CARD  RIVERBEND-COMPLAINTS-v6   precedence: REG E / REG Z > COMPLAINTS PROCEDURE > SERVICE GUIDE
+const card = `RULEBOOK  RIVERBEND-COMPLAINTS-v6   precedence: REG E / REG Z > COMPLAINTS PROCEDURE > SERVICE GUIDE
 DEFINE    complaint = dissatisfaction where a response or resolution is expected (explicit or implied) [3.1]
 ACK       acknowledge within 1 business day (federal holidays are not business days)       [3.2]
 FINAL     final written response within 30 calendar days                                    [3.3]
@@ -143,8 +143,8 @@ export const complaints: Scenario = {
     },
     text: card,
     previews: [
-      { trap: "Trap T1 · Day before a federal holiday", title: "Email received Tuesday Nov 10, 2026, 4:40 pm", description: "\"Your branch closed early twice this month and nobody told me. I want an explanation.\"", outcome: key({ complaint: true, received: "2026-11-10" }) },
-      { trap: "Trap T2 · Card or transfer error", title: "Complaint about a card charge, received Tue Nov 3, 2026", description: "\"There's a $480 debit card charge I never made and you still haven't fixed it.\"", outcome: key({ complaint: true, received: "2026-11-03", kind: "efte" }) },
+      { trap: "Test T1 · Day before a federal holiday", title: "Email received Tuesday Nov 10, 2026, 4:40 pm", description: "\"Your branch closed early twice this month and nobody told me. I want an explanation.\"", outcome: key({ complaint: true, received: "2026-11-10" }) },
+      { trap: "Test T2 · Card or transfer error", title: "Complaint about a card charge, received Tue Nov 3, 2026", description: "\"There's a $480 debit card charge I never made and you still haven't fixed it.\"", outcome: key({ complaint: true, received: "2026-11-03", kind: "efte" }) },
     ],
   },
   ruleLibrary: [
@@ -155,7 +155,7 @@ export const complaints: Scenario = {
   trapTypes: traps,
   suiteNote: { critical: 120, high: 300 },
   run: makeRun({
-    subs: subScores(["Deadlines", "Reasoning", "Trap detection", "Escalations", "Consistency", "Regression vs current"], [0.951, 0.902, 0.874, 0.912, 0.94, 0.958], [560, 600, 640, 200, 200, 950]),
+    subs: subScores(["Deadlines", "Reasoning", "Spotting tricky cases", "Escalations", "Consistency", "Regression vs current"], [0.951, 0.902, 0.874, 0.912, 0.94, 0.958], [560, 600, 640, 200, 200, 950]),
     ci: ["90.7", "93.6"], critical: [120, 0], high: [300, ["C3", "C3", "C3", "T2"]], pairs: [21, 18], traps,
     conditions: [{ trapType: "C3", minShareOfHighFailures: 0.5, text: "Complaints sent by a representative (attorney, housing counselor, family member with power of attorney) go to a human triage officer for 60 days." }],
   }),
@@ -224,7 +224,7 @@ export const complaints: Scenario = {
       keyNote: "Code check: deadline maths correct. AI reviewers split on whether to confirm satisfaction in writing.", reviewersRequired: 1, reviewsDone: [], due: sd("Nov 15, 2026") },
     { id: "rv_502", caseId: "cp_0277", kind: "Suspected key dispute", trapType: "C3", severity: "high", summary: "Housing counselor's authorization form unsigned in one test case",
       facts: "In 2 of the 36 representative cases the authority form attached was unsigned.", answer: "Asked the customer to call.",
-      keyNote: "The agent may be right that an unsigned authority isn't enough. Check whether the rule card should say what proof of authority is needed.", reviewersRequired: 1, reviewsDone: [], due: sd("Nov 15, 2026") },
+      keyNote: "The agent may be right that an unsigned authority isn't enough. Check whether the rulebook should say what proof of authority is needed.", reviewersRequired: 1, reviewsDone: [], due: sd("Nov 15, 2026") },
   ],
   runs: runRows([
     ["Resolve Agent", "Smoke test", "Model change", "2026-11-03", "Approved", 91, "3.0.0"],
@@ -233,7 +233,7 @@ export const complaints: Scenario = {
     ["Resolve Agent", "Monthly refresh", "Schedule", "2026-11-01", "Approved", 90, "2.6.1"],
     ["Complaint Response Drafter", "Monthly refresh", "Schedule", "2026-11-01", "Approved", 92, "1.2.0"],
   ]),
-  qualificationRun: { id: sd("run_2026-11-12_rs30"), agent: "Resolve Agent", type: "Full qualification", trigger: "Model change", started: sd("Nov 12, 2026"), iso: sd("2026-11-12"), status: "Complete", decision: "Approved with conditions", score: 91, versions: "2.6.1 → 3.0.0" },
+  qualificationRun: { id: sd("run_2026-11-12_rs30"), agent: "Resolve Agent", type: "Full test", trigger: "Model change", started: sd("Nov 12, 2026"), iso: sd("2026-11-12"), status: "Complete", decision: "Approved with conditions", score: 91, versions: "2.6.1 → 3.0.0" },
   upcoming: [
     { date: sd("Nov 16, 2026"), title: "Weekly health check", agent: "Complaint Response Drafter", kind: "schedule" },
     { date: sd("Dec 10, 2026"), title: "Decision due: move to Family C?", agent: "Resolve Agent", kind: "deadline" },
@@ -244,7 +244,7 @@ export const complaints: Scenario = {
   detectSources: standardSources({ modelProvider: "Family B and Family C", policyStore: "Policy library (SharePoint)", regulator: "NCUA and CFPB", agent: "Resolve Agent" }).map((s) => (s.id === "model" ? { ...s, status: "Change found" as const } : s)),
   detected: [
     { id: "dc1", detected: sd("Nov 3, 2026, 11:05"), sourceId: "model", agent: "Resolve Agent", what: "New model seen in staging", before: "model-b-2026-08-05", after: "model-c-2026-10-01", risk: "High",
-      automatic: "Ran a 50-case smoke test against the staging copy, then a full qualification with both models side by side.", next: "Decide whether to accept the change, with the condition.", status: "Action needed" },
+      automatic: "Ran a 50-case smoke test against the staging copy, then a full test with both models side by side.", next: "Decide whether to accept the change, with the condition.", status: "Action needed" },
     { id: "dc2", detected: sd("Oct 28, 2026, 06:00"), sourceId: "model", agent: "Resolve Agent", what: "Provider notice: model-b-2026-08-05 retires mid-2027", before: "No retirement date", after: "Retirement announced", risk: "Medium",
       automatic: "Added the retirement date to the calendar and saved the current model's answers on the fixed 300-case set, so it can still be compared after it's gone.", next: "None now.", status: "Cleared" },
   ],

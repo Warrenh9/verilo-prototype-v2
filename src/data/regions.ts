@@ -1,6 +1,6 @@
 /**
  * Region and regulation packs. A pack sets where data lives, which standards the audit log maps to,
- * which regulators Detect watches, the rule card templates on offer, and the wording in reports.
+ * which regulators Detect watches, the rulebook templates on offer, and the wording in reports.
  * The United States is the default.
  */
 export type RegionId = "us" | "au" | "uk" | "eu";
@@ -32,7 +32,7 @@ const common: StandardMap[] = [
   ] },
   { standard: "ISO/IEC 42001", items: [
     { topic: "Verification and validation of AI systems", evidence: ["Suite generated", "Score computed"] },
-    { topic: "Documented requirements and change control", evidence: ["Rule card signed", "Run started"] },
+    { topic: "Documented requirements and change control", evidence: ["Rulebook signed", "Run started"] },
   ] },
   { standard: "AIUC-1", items: [
     { topic: "Third-party testing of AI agents", evidence: ["Run started", "Reviewer votes recorded", "Score computed"] },
@@ -50,7 +50,7 @@ export const regions: Record<RegionId, RegionPack> = {
     trigger: "SR 11-7 expects independent validation and ongoing monitoring of every model, vendor models included. The NAIC AI bulletin and NYDFS Circular Letter 7 say the same for insurers.",
     standards: [
       { standard: "SR 11-7 / OCC 2011-12 (model risk)", items: [
-        { topic: "Independent validation: conceptual soundness and outcomes analysis", evidence: ["Rule card signed", "Suite generated", "Score computed"] },
+        { topic: "Independent validation: conceptual soundness and outcomes analysis", evidence: ["Rulebook signed", "Suite generated", "Score computed"] },
         { topic: "Ongoing monitoring and re-validation after material change", evidence: ["Run started (change detected)"] },
         { topic: "Vendor models are validated like in-house models", evidence: ["Run started (vendor model change)", "Reviewer votes recorded"] },
       ] },
@@ -106,7 +106,7 @@ export const regions: Record<RegionId, RegionPack> = {
     trigger: "The EU AI Act treats credit scoring and life and health insurance pricing as high-risk: testing, accuracy and post-market monitoring must be documented.",
     standards: [
       { standard: "EU AI Act (high-risk systems)", items: [
-        { topic: "Art. 9 risk management: testing against defined metrics", evidence: ["Rule card signed", "Score computed"] },
+        { topic: "Art. 9 risk management: testing against defined metrics", evidence: ["Rulebook signed", "Score computed"] },
         { topic: "Art. 15 accuracy, robustness and cybersecurity", evidence: ["Suite generated (adversarial traps)", "Score computed"] },
         { topic: "Art. 72 post-market monitoring", evidence: ["Run started (change detected)"] },
       ] },

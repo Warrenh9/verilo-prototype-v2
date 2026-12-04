@@ -26,7 +26,7 @@ export const customerWorkspaces: WorkspaceId[] = ["tallowood", "saltbush", "iron
 export const personas: Record<PersonaId, Persona> = {
   policyOwner: {
     id: "policyOwner", role: "Claims policy owner", name: "Dana Whitfield", title: "Head of Home Claims, Tallowood Mutual",
-    workspace: "tallowood", blurb: "Signs rule cards",
+    workspace: "tallowood", blurb: "Signs rulebooks",
     can: { sign: true, review: false, runQualification: true, replay: true, manageIntegrations: true, editSettings: true },
   },
   modelRisk: {

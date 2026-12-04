@@ -78,7 +78,7 @@ function useSave() {
     const agent: Agent = {
       id, name, vendor: source === "Platform" ? `${org} (via agent platform)` : `${org} (in-house)`, source, useCase: "Connected in this session",
       connection, connectionHealth: "Healthy", lastCall: "Just now", modelFamily: m.family as Agent["modelFamily"], pinnedVersion: m.version,
-      lastDecision: "Scheduled", nextTest: "Smoke test · on save", ruleCard: "Map on the Rule cards tab", owner: "—",
+      lastDecision: "Scheduled", nextTest: "Smoke test · on save", ruleCard: "Map on the Rulebooks tab", owner: "—",
       versions: [{ label: "1.0.0", model: m.family + " model", snapshot: m.version, status: "Live" }],
     };
     addAgent(agent);

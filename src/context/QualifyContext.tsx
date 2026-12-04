@@ -68,7 +68,7 @@ function initial(ws: WorkspaceId): FlowState {
   const sc = scenarioFor(ws);
   const card: SignedCard = ws === "tallowood" || ws === "cobaltline"
     ? { card: demoRuleCard, text: RULE_CARD_TEXT, origin: "demo", status: "Awaiting signature", extractor: "Extractor A · Family A, cross-checked by Extractor B · Family B" }
-    // Non-claims rule cards are shown from the scenario; the engine card object only carries the id and title.
+    // Non-claims rulebooks are shown from the scenario; the engine card object only carries the id and title.
     : { card: { ...demoRuleCard, id: sc.rule.cardId, title: sc.rule.name }, text: sc.rule.text, origin: "demo", status: "Awaiting signature", clauses: sc.rule.clauses,
         extractor: "Extractor A · Family A, cross-checked by Extractor B · Family B" };
   return { agentId: sc.primaryAgentId, connectionTested: false, cards: [card], selectedCardId: card.card.id, maxStep: 0, suiteId: "full", runState: "idle", sealed: false, resolved: false, simulate: false };

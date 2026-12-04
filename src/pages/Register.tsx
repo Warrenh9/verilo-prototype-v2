@@ -31,7 +31,7 @@ export function RegisterPage() {
         actions={<GovExportButton />} />
 
       <div className="mb-6 grid grid-cols-2 gap-4 xl:grid-cols-4">
-        <StatTile label="Agents registered" value={rows.length} icon={Bot} hint="Synced from Connect an agent" onClick={() => nav("/agents")} cta="Connect or manage agents" />
+        <StatTile label="Agents registered" value={rows.length} icon={Bot} hint="Synced from Your agents" onClick={() => nav("/agents")} cta="Connect or manage agents" />
         <StatTile label="Tier 1 · High" value={t1} icon={ShieldAlert} tone={t1 ? "warning" : undefined} hint="Decide customer outcomes" onClick={() => showTier(1)} cta="Show Tier 1 agents" />
         <StatTile label="Accountable executives" value={execs} icon={UserCheck} hint="One named owner per agent" onClick={() => setPanel("execs")} cta="See who owns what" />
         <StatTile label="Fairness pairs last run" value={f.pairs} icon={ClipboardList} hint={f.flips ? `${f.flips} changed outcome` : "No outcome changed"} onClick={() => setPanel("fairness")} cta="See fairness results" />

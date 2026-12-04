@@ -16,7 +16,7 @@ export function SettingsPage() {
   const domain = workspace.name.split(" ")[0].toLowerCase();
   const AUDIT = [
     { at: sd("Nov 12, 2026, 12:21"), text: `Audit record ${sc.runMeta.evidencePack} sealed; copy sent to ${workspace.name}` },
-    { at: sd("Nov 12, 2026, 09:03"), text: `Qualification ${sc.runMeta.id} started by ${sc.people.policyOwner.name}` },
+    { at: sd("Nov 12, 2026, 09:03"), text: `Test ${sc.runMeta.id} started by ${sc.people.policyOwner.name}` },
     ...sc.detected.map((d) => ({ at: d.detected, text: `Detected: ${d.what} (${d.agent})` })),
     { at: sd("Oct 14, 2026, 11:05"), text: `API key vk_live_…8c21 created by ${sc.people.policyOwner.name}` },
   ];
@@ -107,7 +107,7 @@ export function SettingsPage() {
       {tab === "region" && (
         <div className="space-y-6">
           <Card title="Region and regulation pack" highlight>
-            <p className="mb-4 text-[13px] text-text-3">The pack sets where data is stored, which standards the audit log maps to, which regulators Detect watches, the rule card templates on offer and the wording in board reports.</p>
+            <p className="mb-4 text-[13px] text-text-3">The pack sets where data is stored, which standards the audit log maps to, which regulators Detect watches, the rulebook templates on offer and the wording in board reports.</p>
             <div role="radiogroup" aria-label="Region and regulation pack" className="grid grid-cols-1 gap-3 md:grid-cols-4">
               {regionIds.map((id) => {
                 const r = regions[id];

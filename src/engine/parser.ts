@@ -183,7 +183,7 @@ export function parsePolicyText(docs: { name: string; pages: string[] }[]): Pars
   return { inDemoFormat, documents, fields, sources, changes, missing, found, warnings };
 }
 
-/** Build a signed-ready rule card from a complete parse. Throws if required fields are missing. */
+/** Build a signed-ready rulebook from a complete parse. Throws if required fields are missing. */
 export function ruleCardFromParse(p: ParseResult, overrides: Partial<ParsedFields> = {}): RuleCard {
   const f = { ...p.fields, ...overrides };
   const need = <T,>(v: T | undefined, label: string): T => { if (v === undefined) throw new Error(`Missing ${label}`); return v; };

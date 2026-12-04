@@ -36,7 +36,7 @@ export function QualifyFlow() {
   const go = (n: number) => nav(`/qualify/${flowSteps[n]}`);
   const next: { label: string; disabled?: boolean; reason?: string } | null =
     i === 0 ? { label: "Continue to rules" }
-    : i === 1 ? { label: "Continue to run", disabled: !cardSigned, reason: "Sign the rule card first" }
+    : i === 1 ? { label: "Continue to run", disabled: !cardSigned, reason: "Sign the rulebook first" }
     : i === 2 ? { label: "See decision", disabled: q.runState !== "done", reason: "Wait for the run to finish, or skip to results" }
     : null;
 
@@ -44,7 +44,7 @@ export function QualifyFlow() {
     <div className="mx-auto max-w-[1280px] px-6 py-6">
       <div className="mb-5 flex items-center justify-between">
         <div>
-          <div className="text-[13px] text-text-3">Qualification · {agent.name}</div>
+          <div className="text-[13px] text-text-3">Test · {agent.name}</div>
           <h1 className="text-[24px] leading-8">{v.current.label} → {v.candidate.label}</h1>
         </div>
         <Button variant="ghost" icon={X} onClick={() => nav("/")}>Exit</Button>
@@ -72,7 +72,7 @@ export function QualifyFlow() {
               { k: "Connection test", v: q.connectionTested ? <StatusPill tone="success">Passed</StatusPill> : <span className="text-text-3">Not run</span> },
               { k: "Current", v: <span className="block"><span className="block">{v.current.label}</span><Mono className="text-text-3">{v.current.snapshot}</Mono></span> },
               { k: "Candidate", v: <span className="block"><span className="block">{v.candidate.label}</span><Mono className="text-text-3">{v.candidate.snapshot}</Mono></span> },
-              { k: "Rule card", v: card ? (card.origin === "demo" ? (claims ? "Home v3 + END-07" : sc.rule.name) : "From loaded documents") : "—" },
+              { k: "Rulebook", v: card ? (card.origin === "demo" ? (claims ? "Home v3 + END-07" : sc.rule.name) : "From loaded documents") : "—" },
               { k: "Signature", v: card ? <DecisionPill label={card.status} /> : "—" },
               ...(card?.hash ? [{ k: "SHA-256", v: card.hash.slice(0, 16) + "…", mono: true }] : []),
               { k: "Suite", v: i >= 2 ? (() => { const s = suites.find((x) => x.id === q.suiteId)!; return `${s.name} · ${s.cases.toLocaleString()}`; })() : <span className="text-text-3">Chosen at Run</span> },

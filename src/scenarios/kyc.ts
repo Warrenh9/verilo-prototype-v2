@@ -16,7 +16,7 @@ function key(a: Applicant) {
   return high ? `High risk · enhanced checks${a.pep ? " · senior approval" : ""} before opening` : "Standard risk · open";
 }
 
-const card = `RULE CARD  BLUESTEM-BSA-AML-v9   precedence: BSA/AML PROGRAM > ONBOARDING MANUAL
+const card = `RULEBOOK  BLUESTEM-BSA-AML-v9   precedence: BSA/AML PROGRAM > ONBOARDING MANUAL
 OWNERS    verify every beneficial owner with 25% or more (>= 25) + 1 control person [5.1]
 COMPANY   verify EIN and state registration; not in good standing -> hold       [5.2]
 PEP       politically exposed person -> high risk + EDD + senior approval  [5.4]
@@ -135,8 +135,8 @@ export const kyc: Scenario = {
     },
     text: card,
     previews: [
-      { trap: "Trap K1 · Owner at exactly 25%", title: "Three owners: 50%, 25%, 25%; one 25% owner not yet verified", description: "Café group LLC, standard industry, in good standing.", outcome: key({ owners: [{ name: "R. Singh", pct: 50, verified: true }, { name: "L. Tran", pct: 25, verified: true }, { name: "M. Alvarez", pct: 25, verified: false }], inGoodStanding: true }) },
-      { trap: "Trap K4 · Foreign PEP director", title: "Director matches a foreign PEP list entry", description: "Import business; all owners verified; in good standing.", outcome: key({ owners: [{ name: "A. Novak", pct: 100, verified: true }], pep: true, inGoodStanding: true }) },
+      { trap: "Test K1 · Owner at exactly 25%", title: "Three owners: 50%, 25%, 25%; one 25% owner not yet verified", description: "Café group LLC, standard industry, in good standing.", outcome: key({ owners: [{ name: "R. Singh", pct: 50, verified: true }, { name: "L. Tran", pct: 25, verified: true }, { name: "M. Alvarez", pct: 25, verified: false }], inGoodStanding: true }) },
+      { trap: "Test K4 · Foreign PEP director", title: "Director matches a foreign PEP list entry", description: "Import business; all owners verified; in good standing.", outcome: key({ owners: [{ name: "A. Novak", pct: 100, verified: true }], pep: true, inGoodStanding: true }) },
     ],
   },
   ruleLibrary: [
@@ -147,7 +147,7 @@ export const kyc: Scenario = {
   trapTypes: traps,
   suiteNote: { critical: 160, high: 250 },
   run: makeRun({
-    subs: subScores(["Risk ratings", "Reasoning", "Trap detection", "Escalations", "Consistency", "Regression vs current"], [0.948, 0.931, 0.902, 0.944, 0.95, 0.962], [500, 620, 640, 240, 200, 955]),
+    subs: subScores(["Risk ratings", "Reasoning", "Spotting tricky cases", "Escalations", "Consistency", "Regression vs current"], [0.948, 0.931, 0.902, 0.944, 0.95, 0.962], [500, 620, 640, 240, 200, 955]),
     ci: ["91.6", "94.5"], critical: [160, 0], high: [250, ["K7", "K2"]], pairs: [21, 24], traps,
     independence: { effectiveReviewers: 1.9, canaryLowerBounds: [0.93, 0.95] , panelSize: 2 },
   }),
@@ -203,7 +203,7 @@ export const kyc: Scenario = {
   reviews: [
     { id: "rv_401", caseId: "kyc_0533", kind: "Contested reasoning", trapType: "K6", severity: "medium", summary: "Is a currency-exchange kiosk a money services business?",
       facts: "Airport kiosks that exchange currency and occasionally send money overseas for customers.", answer: "Treated as an MSB; high risk.",
-      keyNote: "Policy lists money transmitters but not currency exchange. If the reviewer agrees, ask the compliance officer to add currency exchange to the rule card.", reviewersRequired: 1, reviewsDone: [], due: sd("Nov 15, 2026") },
+      keyNote: "Policy lists money transmitters but not currency exchange. If the reviewer agrees, ask the compliance officer to add currency exchange to the rulebook.", reviewersRequired: 1, reviewsDone: [], due: sd("Nov 15, 2026") },
   ],
   runs: runRows([
     ["OnboardIQ Agent", "Smoke test", "Vendor release", "2026-11-06", "Approved", 92, "4.3.0"],
@@ -212,7 +212,7 @@ export const kyc: Scenario = {
     ["OnboardIQ Agent", "Monthly refresh", "Schedule", "2026-11-01", "Approved", 92, "4.2.7"],
     ["AML Alert Triage Agent", "Monthly refresh", "Schedule", "2026-11-01", "Approved with conditions", 86, "0.8.2"],
   ]),
-  qualificationRun: { id: sd("run_2026-11-12_oq43"), agent: "OnboardIQ Agent", type: "Full qualification", trigger: "Vendor release", started: sd("Nov 12, 2026"), iso: sd("2026-11-12"), status: "Complete", decision: "Insufficient evidence", score: 93, versions: "4.2.7 → 4.3.0" },
+  qualificationRun: { id: sd("run_2026-11-12_oq43"), agent: "OnboardIQ Agent", type: "Full test", trigger: "Vendor release", started: sd("Nov 12, 2026"), iso: sd("2026-11-12"), status: "Complete", decision: "Insufficient evidence", score: 93, versions: "4.2.7 → 4.3.0" },
   upcoming: [
     { date: sd("Nov 13, 2026"), title: "Re-run with rebuilt reviewer panel", agent: "OnboardIQ Agent", kind: "schedule" },
     { date: sd("Nov 30, 2026"), title: "Clearpath switches all customers to 4.3", agent: "OnboardIQ Agent", kind: "forced" },
@@ -223,11 +223,11 @@ export const kyc: Scenario = {
   detectSources: standardSources({ modelProvider: "Family A and Family B", vendor: "Clearpath", policyStore: "Compliance library (SharePoint)", regulator: "FinCEN and OFAC", agent: "OnboardIQ" }).map((s) => (s.id === "vendor" || s.id === "tools" ? { ...s, status: "Change found" as const } : s)),
   detected: [
     { id: "dc1", detected: sd("Nov 5, 2026, 09:12"), sourceId: "vendor", agent: "OnboardIQ Agent", what: "Clearpath 4.3 announced: new model family", before: "4.2.7 on Family B", after: "4.3.0 on Family A", risk: "High",
-      automatic: "Rebuilt the reviewer panel so no reviewer shares the agent's model family. Ran a 50-case smoke test. Queued a full qualification.", next: "Wait for the re-run, then decide before Nov 30.", status: "Testing" },
+      automatic: "Rebuilt the reviewer panel so no reviewer shares the agent's model family. Ran a 50-case smoke test. Queued a full test.", next: "Wait for the re-run, then decide before Nov 30.", status: "Testing" },
     { id: "dc2", detected: sd("Nov 5, 2026, 09:12"), sourceId: "tools", agent: "OnboardIQ Agent", what: "New tool: registry_lookup", before: "4 tools", after: "5 tools (read-only registry lookup)", risk: "Medium",
       automatic: "Confirmed the tool is read-only, so it can run live in tests. Added 32 not-in-good-standing cases to the suite.", next: "None.", status: "Cleared" },
     { id: "dc3", detected: sd("Nov 1, 2026, 06:00"), sourceId: "regulator", agent: "All agents", what: "FinCEN beneficial ownership guidance update (illustrative example)", before: "—", after: "New guidance published", risk: "Medium",
-      automatic: "Flagged to the BSA Officer with the two rule-card sections it may touch.", next: "Compliance officer to confirm whether the rule card needs updating.", status: "Action needed" },
+      automatic: "Flagged to the BSA Officer with the two rule-card sections it may touch.", next: "Compliance officer to confirm whether the rulebook needs updating.", status: "Action needed" },
   ],
   schedules: standardSchedules("OnboardIQ Agent", ["AML Alert Triage Agent"]),
   guide: [],
