@@ -1,25 +1,24 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Activity, AppWindow, Boxes, Cloud, FileStack, Globe, Wrench, ArrowLeft, Download, Upload, FlaskConical, type LucideIcon } from "lucide-react";
-import { Button, Callout, Card, CodeBlock, Mono, StatusPill, Switch, useToast } from "../components/ui";
+import { ArrowLeft, ArrowRight, Boxes, Building, Cloud, FileStack, Globe, MessageSquare, Monitor, Wrench, Download, Upload, FlaskConical, type LucideIcon } from "lucide-react";
+import { Button, Callout, Card, CodeBlock, Mono, StatusPill, Stepper, Switch, useToast } from "../components/ui";
 import { ConnectionTest } from "../components/domain";
 import { useApp } from "../context/AppContext";
 import type { Agent, AgentSource } from "../data/agents";
 import { DeclareModel, Field, inputCls } from "./fields";
-import { PlatformCatalog, PlatformLogo } from "./platforms";
+import { PlatformCatalog, PlatformLogo, type Platform } from "./platforms";
 import { cn } from "../lib/cn";
-import { WorldWizard } from "./WorldWizard";
+import { APP_CATALOG } from "../data/testWorld";
+import { WorldBuild, WorldEditor, initialWorld, type WorldState } from "./WorldWizard";
 
-type Opt = "world" | "https" | "mcp" | "platform" | "batch" | "cloud" | "otel";
-const OPTIONS: { id: Opt; title: string; best: string; plain: string; icon: LucideIcon }[] = [
-  { id: "world", title: "Agent works across apps (test world)", best: "Agents that use email, business apps, desktops or a VM", plain: "Your agent does a whole job across several apps, such as Gmail, Salesforce and a legacy desktop. Verilo copies each app for every test case and checks the end result in all of them.", icon: AppWindow },
-  { id: "https", title: "HTTPS endpoint", best: "In-house agents with an API", plain: "Your agent already has a web address other systems send questions to. Verilo sends its test cases there, like any other caller.", icon: Globe },
-  { id: "mcp", title: "Tool harness (MCP)", best: "Agents that call tools", plain: "Your agent looks things up and takes actions through tools. Verilo stands in for those tools, so a test can never pay, email or change a real record.", icon: Wrench },
-  { id: "platform", title: "Agent platform", best: "Agents built on a vendor platform", plain: "Your agent was built in a product such as Salesforce, ServiceNow or Microsoft Copilot Studio. Verilo connects to that product with read and test access.", icon: Boxes },
-  { id: "batch", title: "Batch file", best: "Locked-down environments", plain: "Nothing can connect in from outside. You run the test cases through the agent yourself and upload the answers as a file.", icon: FileStack },
-  { id: "cloud", title: "Run in your cloud", best: "Strict data residency", plain: "Data can't leave your own systems. Verilo is installed inside your cloud account, so cases and answers never leave it.", icon: Cloud },
-  { id: "otel", title: "Activity log (OpenTelemetry)", best: "Verilo Live: checking real decisions", plain: "Your agent already records each conversation step by step in the industry-standard format. Verilo reads a copy to check real decisions, without sitting in the live path.", icon: Activity },
+type Reach = "platform" | "https" | "batch";
+const REACH: { id: Reach; title: string; best: string; plain: string; icon: LucideIcon }[] = [
+  { id: "platform", title: "Agent platform", best: "Agents built in Salesforce, ServiceNow, Copilot Studio and others", plain: "Verilo signs in to the platform with read and test access, and sends test cases through the platform's own testing route.", icon: Boxes },
+  { id: "https", title: "HTTPS endpoint", best: "In-house agents with an API", plain: "Your agent already has a web address other systems send work to. Verilo sends its test cases there, like any other caller.", icon: Globe },
+  { id: "batch", title: "Batch file", best: "Locked-down environments", plain: "Nothing can connect in from outside. Your team runs the test cases through the agent and uploads the results as a file.", icon: FileStack },
 ];
+const STEPS = ["How Verilo reaches it", "What it touches", "Where Verilo runs", "Test and save"];
+type Touch = "answers" | "tools" | "screens";
 
 const REQUEST_MAP = `// Verilo test case  →  your API request
 {
@@ -38,49 +37,150 @@ const RESPONSE_MAP = `// Your API response  →  Verilo answer
   "citations":   "$.clauses[*]"
 }`;
 const TOOLS = [
-  { name: "get_policy", does: "Returns the policy wording and schedule for the case", stub: "Harness fixture" },
-  { name: "get_claim_documents", does: "Returns quotes, photos and notes for the case", stub: "Harness fixture" },
-  { name: "calculate_settlement", does: "Agent-side calculator; inputs and output recorded", stub: "Recorded" },
-  { name: "post_payment", does: "Would pay the member", stub: "STUBBED · records only, never pays" },
+  { name: "get_policy", does: "Returns the policy wording and schedule", app: "Policy admin" },
+  { name: "read_inbox / send_email", does: "Reads and sends customer email", app: "Gmail" },
+  { name: "update_claim", does: "Writes the claim note and status", app: "Guidewire ClaimCenter" },
+  { name: "post_payment", does: "Would pay the member", app: "Payments" },
 ];
 
+interface Got { name: string; connection: string; m: { family: string; version: string }; source: AgentSource; platform?: Platform }
+
+/** Connecting an agent: how Verilo reaches it, what it touches (its test world), where Verilo runs, then test and save. */
 export function DirectConnect({ onExit }: { onExit?: () => void }) {
-  const [opt, setOpt] = useState<Opt | null>(null);
   const nav = useNavigate();
-  const cur = OPTIONS.find((o) => o.id === opt);
-  if (cur) return (
+  const { scenario: sc, persona } = useApp();
+  const save = useSave();
+  const [step, setStep] = useState(0);
+  const [reach, setReach] = useState<Reach | null>(null);
+  const [got, setGot] = useState<Got | null>(null);
+  const [touch, setTouch] = useState<Touch>("tools");
+  const [world, setWorld] = useState<WorldState>(() => initialWorld(sc.id));
+  const [where, setWhere] = useState<"verilo" | "yours">("verilo");
+  const [cloudOk, setCloudOk] = useState(false);
+  const [built, setBuilt] = useState(false);
+  const [tested, setTested] = useState(false);
+  const cur = REACH.find((r) => r.id === reach);
+  const next = (g: Got) => {
+    const home = g.platform && APP_CATALOG.find((a) => a.name === g.platform!.maker || a.name === g.platform!.name);
+    if (home && !world.apps.some((a) => a.id === home.id)) setWorld({ ...world, apps: [{ id: home.id, method: "Sandbox copy" }, ...world.apps] });
+    setGot(g); setTouch(g.platform || reach === "batch" ? "tools" : touch); setStep(1); };
+  const usesApps = touch !== "answers" && world.apps.length > 0;
+
+  return (
     <div className="space-y-5">
-      <Button variant="ghost" size="sm" icon={ArrowLeft} onClick={() => setOpt(null)}>All ways to connect</Button>
-      <div className="flex items-start gap-3">
-        <span className="rounded-lg border border-border bg-bg-subtle p-2.5"><cur.icon className="size-5 text-text-2" aria-hidden /></span>
-        <div><h3 className="text-[18px] font-semibold text-text">{cur.title}</h3><p className="max-w-2xl text-[13px] text-text-3">{cur.plain}</p></div>
-      </div>
-      {opt === "world" && <WorldWizard />}
-      {opt === "https" && <HttpsWizard />}
-      {opt === "mcp" && <McpWizard />}
-      {opt === "platform" && <PlatformWizard />}
-      {opt === "batch" && <BatchWizard />}
-      {opt === "cloud" && <CloudWizard />}
-      {opt === "otel" && <OtelWizard />}
+      {onExit && <div><BackLink onClick={onExit} /><h2 className="mt-3 text-[16px]">Connect an agent</h2></div>}
+      <Card><Stepper steps={STEPS} current={step} onSelect={(i) => i < step && setStep(i)} maxReached={step} /></Card>
+
+      {step === 0 && !cur && (
+        <>
+          <p className="text-[13px] text-text-3">First, how does Verilo send the agent its test cases? Whatever you pick, the next step sets up the apps and tools the agent works with.</p>
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+            {REACH.map((o) => (
+              <button key={o.id} onClick={() => setReach(o.id)} className="rounded-lg border border-border bg-bg p-4 text-left hover:bg-bg-muted">
+                <o.icon className="mb-3 size-5 text-text-2" aria-hidden />
+                <div className="font-medium text-text">{o.title}</div>
+                <div className="mt-1 text-[12px] text-text-2">{o.plain}</div>
+                <div className="mt-2 text-[12px] text-text-3">Best for: {o.best}</div>
+              </button>
+            ))}
+          </div>
+          <Callout tone="info" title="Pre-connected Sandbox agent" action={<Button size="sm" icon={FlaskConical} onClick={() => nav("/agents/sandbox?tab=connection")}>Open sandbox</Button>}>
+            Runs in your browser, so a demo never depends on network access.
+          </Callout>
+          <p className="text-[12px] text-text-3">Checking real decisions in production instead of testing? That's Verilo Live, set up from Integrations → Verilo Live.</p>
+        </>
+      )}
+      {step === 0 && cur && (
+        <>
+          <Button variant="ghost" size="sm" icon={ArrowLeft} onClick={() => setReach(null)}>All ways to reach it</Button>
+          <div className="flex items-start gap-3">
+            <span className="rounded-lg border border-border bg-bg-subtle p-2.5"><cur.icon className="size-5 text-text-2" aria-hidden /></span>
+            <div><h3 className="text-[18px] font-semibold text-text">{cur.title}</h3><p className="max-w-2xl text-[13px] text-text-3">{cur.plain}</p></div>
+          </div>
+          {reach === "platform" && <PlatformCatalog saveLabel="Continue" onSave={(name, connection, m, p) => next({ name, connection, m, source: "Platform", platform: p })} />}
+          {reach === "https" && <HttpsWizard onDone={(name, m) => next({ name, connection: "HTTPS endpoint", m, source: "In-house" })} />}
+          {reach === "batch" && <BatchWizard onDone={(name, m) => next({ name, connection: "Batch file", m, source: "In-house" })} />}
+        </>
+      )}
+
+      {step === 1 && got && (
+        <Card title={`What ${got.name} touches while it works`}>
+          {got.platform ? (
+            <div className="mb-4 rounded-lg border border-border bg-bg-subtle p-3 text-[13px]">
+              <div className="flex items-center gap-2"><PlatformLogo abbr={got.platform.abbr} color={got.platform.color} ink={got.platform.ink} size={22} /><span className="font-medium text-text">Found automatically in {got.platform.name}: {got.platform.actions.length} actions</span></div>
+              <div className="mt-2 flex flex-wrap gap-1.5">{got.platform.actions.map((a) => <span key={a.name} className="rounded-md border border-border bg-bg px-2 py-0.5 text-[12px]">{a.name}{a.changes && <span className="text-warning"> · changes things</span>}</span>)}</div>
+              <p className="mt-2 text-[12px] text-text-3">Actions that reach other apps, such as email or a claims system, are listed below as apps. Verilo copies each one, so the agent can work across them in a test without touching anything real.</p>
+            </div>
+          ) : reach === "batch" ? (
+            <Callout tone="info" title="With a batch file, your team runs the cases">The apps stay on your side. Run the cases against your own test copies and upload the end state from each app with the answers; Verilo checks it against the rules below.</Callout>
+          ) : (
+            <div className="mb-4">
+              <div className="mb-2 text-[13px] text-text-2">How does the agent reach other systems?</div>
+              <div className="grid grid-cols-1 gap-2 md:grid-cols-3">
+                {([["answers", MessageSquare, "It doesn't", "It only answers. Nothing to copy."], ["tools", Wrench, "Through tools (MCP or function calls)", "Verilo reads the tool list and stands in for each one."], ["screens", Monitor, "It works screens or a remote desktop", "Verilo runs a locked-down virtual desktop from your image."]] as [Touch, LucideIcon, string, string][]).map(([k, Icon, t, d]) => (
+                  <button key={k} aria-pressed={touch === k} onClick={() => { setTouch(k); if (k === "screens" && !world.apps.some((a) => a.method === "Virtual desktop")) setWorld({ ...world, apps: [...world.apps, { id: "vm", method: "Virtual desktop" }] }); }}
+                    className={cn("rounded-lg border p-3 text-left", touch === k ? "border-ink ring-1 ring-ink" : "border-border hover:bg-bg-muted")}>
+                    <Icon className="mb-2 size-4 text-text-2" aria-hidden /><div className="font-medium text-text">{t}</div><div className="mt-0.5 text-[12px] text-text-3">{d}</div>
+                  </button>
+                ))}
+              </div>
+              {touch === "tools" && (
+                <div className="mt-3 rounded-lg border border-border p-3 text-[13px]">
+                  <div className="mb-2 flex flex-wrap items-center gap-2">Point the agent's MCP client at <Mono className="rounded border border-border bg-bg-subtle px-2 py-1">mcp.verilo.example/{sc.id}/harness</Mono> for tests. Tools found:</div>
+                  <table className="w-full"><tbody>{TOOLS.map((t) => <tr key={t.name} className="border-t border-border"><td className="h-9 pr-3"><Mono>{t.name}</Mono></td><td className="pr-3 text-text-2">{t.does}</td><td className="text-text-3">→ {t.app}</td></tr>)}</tbody></table>
+                </div>
+              )}
+            </div>
+          )}
+          {touch !== "answers" && <><div className="mb-2 mt-2 text-[14px] font-medium text-text">The test world: apps it uses and how each is copied</div><WorldEditor value={world} onChange={setWorld} /></>}
+          <StepNav onBack={() => setStep(0)} onNext={() => setStep(2)} />
+        </Card>
+      )}
+
+      {step === 2 && (
+        <Card title="Where Verilo runs">
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+            {([["verilo", Cloud, "Verilo's cloud", "Nothing to install. Test data is synthetic by default and stays in your region."], ["yours", Building, "Your own cloud", "For strict data residency. Cases, answers and every copied app stay inside your account."]] as ["verilo" | "yours", LucideIcon, string, string][]).map(([k, Icon, t, d]) => (
+              <button key={k} aria-pressed={where === k} onClick={() => setWhere(k)} className={cn("rounded-lg border p-4 text-left", where === k ? "border-ink ring-1 ring-ink" : "border-border hover:bg-bg-muted")}>
+                <Icon className="mb-2 size-5 text-text-2" aria-hidden /><div className="font-medium text-text">{t}</div><div className="mt-1 text-[12px] text-text-3">{d}</div>
+              </button>
+            ))}
+          </div>
+          {where === "yours" && <div className="mt-4"><CloudWizard onLive={() => setCloudOk(true)} /></div>}
+          <StepNav onBack={() => setStep(1)} onNext={() => setStep(3)} nextDisabled={where === "yours" && !cloudOk} nextReason="Check the deployment first" />
+        </Card>
+      )}
+
+      {step === 3 && got && (
+        <Card title="Test and save">
+          <dl className="mb-4 grid grid-cols-1 gap-x-6 gap-y-2 text-[13px] md:grid-cols-2">
+            <div><dt className="text-text-3">Agent</dt><dd className="text-text">{got.name}</dd></div>
+            <div><dt className="text-text-3">How Verilo reaches it</dt><dd className="text-text">{got.connection}</dd></div>
+            <div><dt className="text-text-3">What it touches</dt><dd className="text-text">{usesApps ? `${world.apps.length} apps in its test world` : "Nothing: it only answers"}</dd></div>
+            <div><dt className="text-text-3">Where Verilo runs</dt><dd className="text-text">{where === "verilo" ? "Verilo's cloud" : "Your own cloud"}</dd></div>
+            <div><dt className="text-text-3">Model</dt><dd><Mono>{got.m.version}</Mono> · {got.m.family}</dd></div>
+          </dl>
+          <div className="space-y-4">
+            {usesApps && reach !== "batch" && <WorldBuild value={world} onDone={() => setBuilt(true)} />}
+            <ConnectionTest onDone={() => setTested(true)} />
+          </div>
+          <div className="mt-5 flex justify-between border-t border-border pt-4">
+            <Button variant="ghost" icon={ArrowLeft} onClick={() => setStep(2)}>Back</Button>
+            <Button variant="primary" disabled={!tested || (usesApps && reach !== "batch" && !built) || !persona.can.manageIntegrations}
+              disabledReason={!persona.can.manageIntegrations ? "Your role can't connect agents" : !tested ? "Run the connection test first" : "Build the test world first"}
+              onClick={() => save(got.name, got.connection + (usesApps ? ` · test world of ${world.apps.length} apps` : ""), got.source, got.m)}>Save connection</Button>
+          </div>
+        </Card>
+      )}
     </div>
   );
+}
+
+function StepNav({ onBack, onNext, nextDisabled, nextReason }: { onBack: () => void; onNext: () => void; nextDisabled?: boolean; nextReason?: string }) {
   return (
-    <div className="space-y-6">
-      {onExit && <div><BackLink onClick={onExit} /><h2 className="mt-3 text-[16px]">Connect an agent</h2></div>}
-      <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
-        {OPTIONS.map((o) => (
-          <button key={o.id} onClick={() => setOpt(o.id)} aria-pressed={opt === o.id}
-            className={cn("rounded-lg border p-4 text-left", opt === o.id ? "border-ink ring-1 ring-ink" : "border-border bg-bg hover:bg-bg-muted")}>
-            <o.icon className="mb-3 size-5 text-text-2" aria-hidden />
-            <div className="font-medium text-text">{o.title}</div>
-            <div className="mt-1 text-[12px] text-text-2">{o.plain}</div>
-            <div className="mt-2 text-[12px] text-text-3">Best for: {o.best}</div>
-          </button>
-        ))}
-      </div>
-      <Callout tone="info" title="Pre-connected Sandbox agent" action={<Button size="sm" icon={FlaskConical} onClick={() => nav("/agents/sandbox?tab=connection")}>Open sandbox</Button>}>
-        Runs in your browser, so a demo never depends on network access.
-      </Callout>
+    <div className="mt-6 flex justify-between border-t border-border pt-4">
+      <Button variant="ghost" icon={ArrowLeft} onClick={onBack}>Back</Button>
+      <Button variant="primary" iconRight={ArrowRight} disabled={nextDisabled} disabledReason={nextReason} onClick={onNext}>Next</Button>
     </div>
   );
 }
@@ -100,29 +200,17 @@ function useSave() {
     };
     addAgent(agent);
     toast({ tone: "success", title: `${name} connected`, body: `${connection} · pinned ${m.version}` });
-    nav(`/agents/${id}?tab=setup`);
+    nav(`/agents/${id}?tab=apps`);
   };
-}
-
-function SaveBar({ ok, tested, onSave }: { ok: boolean; tested: boolean; onSave: () => void }) {
-  const { persona } = useApp();
-  return (
-    <div className="mt-5 flex justify-end border-t border-border pt-4">
-      <Button variant="primary" disabled={!ok || !tested || !persona.can.manageIntegrations}
-        disabledReason={!persona.can.manageIntegrations ? "Your role can't connect agents" : !ok ? "Declare the agent name, model family and pinned version" : "Run a test first"} onClick={onSave}>Save connection</Button>
-    </div>
-  );
 }
 
 const valid = (n: string, m: { family: string; version: string }) => !!n && !!m.family && m.version.length > 5;
 
-function HttpsWizard() {
-  const save = useSave();
+function HttpsWizard({ onDone }: { onDone: (name: string, m: { family: string; version: string }) => void }) {
   const [name, setName] = useState("Contents Claims Agent");
   const [url, setUrl] = useState("https://agents.tallowood.example/contents/v1/decide");
   const [auth, setAuth] = useState("OAuth client credentials");
   const [m, setM] = useState({ family: "", version: "" });
-  const [tested, setTested] = useState(false);
   return (
     <Card title="HTTPS endpoint">
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -138,42 +226,16 @@ function HttpsWizard() {
         <CodeBlock code={REQUEST_MAP} caption="Request mapping · JSON preview" />
         <CodeBlock code={RESPONSE_MAP} caption="Response mapping · JSON preview" />
       </div>
-      <div className="mt-4"><ConnectionTest onDone={() => setTested(true)} /></div>
-      <SaveBar ok={valid(name, m)} tested={tested} onSave={() => save(name, "HTTPS endpoint", "In-house", m)} />
+      <div className="mt-5 flex justify-end border-t border-border pt-4">
+        <Button variant="primary" iconRight={ArrowRight} disabled={!valid(name, m)} disabledReason="Declare the agent name, model family and pinned version" onClick={() => onDone(name, m)}>Continue</Button>
+      </div>
     </Card>
   );
 }
 
-function McpWizard() {
-  const save = useSave();
-  const [name, setName] = useState("Contents Settlement Agent");
+function BatchWizard({ onDone }: { onDone: (name: string, m: { family: string; version: string }) => void }) {
+  const [name, setName] = useState("Claims Review Agent");
   const [m, setM] = useState({ family: "", version: "" });
-  const [tested, setTested] = useState(false);
-  return (
-    <Card title="Tool harness (MCP)">
-      <p className="mb-4 text-[13px]">Point your agent at Verilo's MCP server. Verilo provides the agent's tools as stubs, so nothing real moves.</p>
-      <div className="mb-4 flex items-center gap-2 text-[13px]">Server <Mono className="rounded border border-border bg-bg-subtle px-2 py-1">mcp.verilo.au/tallowood/harness</Mono></div>
-      <table className="mb-4 w-full text-[13px]">
-        <thead className="bg-bg-subtle text-left text-text-3"><tr><th className="h-9 px-3 font-medium">Tool</th><th className="px-3 font-medium">What it does</th><th className="px-3 font-medium">In the harness</th></tr></thead>
-        <tbody>{TOOLS.map((t) => (
-          <tr key={t.name} className="border-t border-border"><td className="h-10 px-3"><Mono>{t.name}</Mono></td><td className="px-3">{t.does}</td>
-            <td className="px-3">{t.name === "post_payment" ? <StatusPill tone="warning">{t.stub}</StatusPill> : <span className="text-text-3">{t.stub}</span>}</td></tr>
-        ))}</tbody>
-      </table>
-      <Field label="Agent name"><input className={inputCls} value={name} onChange={(e) => setName(e.target.value)} /></Field>
-      <div className="mt-4"><DeclareModel value={m} onChange={setM} /></div>
-      <div className="mt-4"><ConnectionTest onDone={() => setTested(true)} /></div>
-      <SaveBar ok={valid(name, m)} tested={tested} onSave={() => save(name, "Tool harness (MCP)", "In-house", m)} />
-    </Card>
-  );
-}
-
-function PlatformWizard() {
-  const save = useSave();
-  return <PlatformCatalog onSave={(name, connection, m) => save(name, connection, "Platform", m)} />;
-}
-
-function BatchWizard() {
   const [uploaded, setUploaded] = useState<number | null>(null);
   const download = () => {
     const lines = Array.from({ length: 50 }, (_, i) => JSON.stringify({ case_id: `smoke_${String(i + 1).padStart(4, "0")}`, claim: { cause: ["storm", "fire", "flood", "theft"][i % 4], loss: String(10000 + i * 731), sum_insured: "500000" }, documents: ["policy", "schedule", "quote"] }));
@@ -194,6 +256,11 @@ function BatchWizard() {
           {uploaded !== null && <div className="mt-2"><StatusPill tone="success">{uploaded} answers received · checking is identical to a live run</StatusPill></div>}
         </li>
       </ol>
+      <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2"><Field label="Agent name"><input className={inputCls} value={name} onChange={(e) => setName(e.target.value)} /></Field></div>
+      <div className="mt-4"><DeclareModel value={m} onChange={setM} /></div>
+      <div className="mt-5 flex justify-end border-t border-border pt-4">
+        <Button variant="primary" iconRight={ArrowRight} disabled={!valid(name, m)} disabledReason="Declare the agent name, model family and pinned version" onClick={() => onDone(name, m)}>Continue</Button>
+      </div>
     </Card>
   );
 }
@@ -204,7 +271,7 @@ const CLOUDS = [
   { id: "gcp", label: "Google Cloud", abbr: "GC", color: "#1A73E8", ink: "#fff", regions: ["us-central1 (Iowa)", "us-east4 (Virginia)"], account: "Project ID", accountEx: "tallowood-ai", net: "VPC network", netEx: "ai-prod-vpc", models: ["Vertex AI in this project"], tpl: "Terraform module" },
 ];
 
-function CloudWizard() {
+function CloudWizard({ onLive }: { onLive?: () => void }) {
   const toast = useToast();
   const [cloud, setCloud] = useState(CLOUDS[0]);
   const [region, setRegion] = useState(CLOUDS[0].regions[0]);
@@ -246,10 +313,10 @@ function CloudWizard() {
       </div>
       <div className="mt-5 flex flex-wrap gap-2">
         <Button variant="primary" onClick={() => setState("template")} disabled={!account || !net}>Generate {cloud.tpl}</Button>
-        {state !== "idle" && <Button onClick={() => { setState("checking"); setTimeout(() => { setState("live"); toast({ tone: "success", title: "Runner connected", body: `${cloud.label} · ${region}` }); }, 1600); }} loading={state === "checking"} disabled={state === "live"}>Check the deployment</Button>}
+        {state !== "idle" && <Button onClick={() => { setState("checking"); setTimeout(() => { setState("live"); onLive?.(); toast({ tone: "success", title: "Runner connected", body: `${cloud.label} · ${region}` }); }, 1600); }} loading={state === "checking"} disabled={state === "live"}>Check the deployment</Button>}
       </div>
       {state !== "idle" && <div className="mt-4"><CodeBlock code={tpl} caption={`${cloud.tpl} · run by your platform team`} /></div>}
-      {state === "live" && <div className="mt-3"><StatusPill tone="success">Runner healthy in {region} · version 2026.11 · no public endpoint</StatusPill><p className="mt-2 text-[12px] text-text-3">Now connect agents as usual. They are reached from inside your account.</p></div>}
+      {state === "live" && <div className="mt-3"><StatusPill tone="success">Runner healthy in {region} · version 2026.11 · no public endpoint</StatusPill><p className="mt-2 text-[12px] text-text-3">The agent and its test world are reached from inside your account.</p></div>}
     </Card>
   );
 }
@@ -262,7 +329,7 @@ const SAMPLE_TRACE = `invoke_agent  ClaimDesk Agent                1.84 s
 ├─ chat  model-5.0                           0.58 s
 └─ execute_tool  settle_claim                0.21 s   amount: 13200.00 USD  → checked by Verilo Live`;
 
-function OtelWizard() {
+export function OtelWizard() {
   const toast = useToast();
   const { persona } = useApp();
   const [source, setSource] = useState(SOURCES[0]);

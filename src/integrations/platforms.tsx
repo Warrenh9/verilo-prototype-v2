@@ -86,10 +86,10 @@ export const PLATFORMS: Platform[] = [
 
 const STEPS = ["Sign in", "Choose the agent", "What Verilo reads", "Model", "Test and save"];
 
-export function PlatformCatalog({ onSave }: { onSave: (name: string, connection: string, m: { family: string; version: string }) => void }) {
+export function PlatformCatalog({ onSave, saveLabel }: { onSave: (name: string, connection: string, m: { family: string; version: string }, p?: Platform) => void; saveLabel?: string }) {
   const [sel, setSel] = useState<Platform | null>(null);
   const [q, setQ] = useState("");
-  if (sel) return <PlatformSetup p={sel} onBack={() => setSel(null)} onSave={onSave} />;
+  if (sel) return <PlatformSetup p={sel} onBack={() => setSel(null)} onSave={onSave} saveLabel={saveLabel} />;
   const list = PLATFORMS.filter((p) => `${p.maker} ${p.name}`.toLowerCase().includes(q.toLowerCase()));
   const cats = [...new Set(PLATFORMS.map((p) => p.category))];
   return (
@@ -121,12 +121,12 @@ export function PlatformCatalog({ onSave }: { onSave: (name: string, connection:
           </section>
         );
       })}
-      <p className="text-[12px] text-text-3">Platform not listed? Use the HTTPS endpoint or Tool harness (MCP) option, or ask us to add it. Every platform connection is read and invoke only: Verilo can never publish or edit an agent.</p>
+      <p className="text-[12px] text-text-3">Platform not listed? Use the HTTPS endpoint option, or ask us to add it. Every platform connection is read and invoke only: Verilo can never publish or edit an agent.</p>
     </div>
   );
 }
 
-function PlatformSetup({ p, onBack, onSave }: { p: Platform; onBack: () => void; onSave: (name: string, connection: string, m: { family: string; version: string }) => void }) {
+function PlatformSetup({ p, onBack, onSave, saveLabel }: { p: Platform; onBack: () => void; onSave: (name: string, connection: string, m: { family: string; version: string }, p?: Platform) => void; saveLabel?: string }) {
   const { persona } = useApp();
   const [step, setStep] = useState(0);
   const [reach, setReach] = useState(0);
@@ -228,7 +228,7 @@ function PlatformSetup({ p, onBack, onSave }: { p: Platform; onBack: () => void;
           <ConnectionTest onDone={() => setTested(true)} />
           <div className="mt-5 flex justify-end border-t border-border pt-4">
             <Button variant="primary" disabled={!tested || !persona.can.manageIntegrations} disabledReason={!persona.can.manageIntegrations ? "Your role can't connect agents" : "Run the connection test first"}
-              onClick={() => onSave(chosen.name, `${p.maker} ${p.name}`, m)}>Save connection</Button>
+              onClick={() => onSave(chosen.name, `${p.maker} ${p.name}`, m, p)}>{saveLabel ?? "Save connection"}</Button>
           </div>
         </Card>
       )}

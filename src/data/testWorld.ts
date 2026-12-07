@@ -131,6 +131,7 @@ export const APP_CATALOG: Omit<WorldApp, "role">[] = [
   { id: "guidewire", name: "Guidewire", abbr: "GW", color: "#00739D", method: "Sandbox copy" },
   { id: "sap", name: "SAP", abbr: "SAP", color: "#0FAAFF", method: "Sandbox copy" },
   XLS,
+  { id: "payments", name: "Payments", abbr: "PY", color: "#635BFF", method: "Pretend app" },
   { id: "teams", name: "Microsoft Teams", abbr: "MT", color: "#5B5FC7", method: "Pretend app" },
   { id: "slack", name: "Slack", abbr: "SL", color: "#4A154B", method: "Pretend app" },
   { id: "desktop", name: "Desktop app (no API)", abbr: "DA", color: "#4B5563", method: "Virtual desktop" },
