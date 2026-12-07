@@ -11,8 +11,10 @@ import { sd } from "../lib/demoClock";
 import { AgentSetup } from "./AgentSetup";
 import { AgentRuleCards } from "./AgentRuleCards";
 import { useRuleCardNames } from "./Agents";
+import { ScoreHistory } from "../components/improve";
+import { AppsTab } from "../components/testWorld";
 
-type Tab = "summary" | "setup" | "rules" | "versions" | "runs" | "connection" | "certification";
+type Tab = "summary" | "apps" | "setup" | "rules" | "versions" | "runs" | "connection" | "certification";
 
 export function AgentDetailPage() {
   const { agentId } = useParams();
@@ -38,7 +40,7 @@ export function AgentDetailPage() {
           {pending && a.id === sc.primaryAgentId && <Button variant="primary" icon={Play} onClick={() => nav("/qualify/connect")} disabled={!persona.can.runQualification} disabledReason="Your role can't start a test">Start a test</Button>}
         </>} />
       <Tabs className="mb-6" value={tab} onChange={setTab} tabs={[
-        { key: "summary", label: "Summary" }, { key: "setup", label: "Agent setup" }, { key: "rules", label: "Rulebooks", count: (mapping[a.id] ?? []).length },
+        { key: "summary", label: "Summary" }, { key: "apps", label: "Apps it uses" }, { key: "setup", label: "Agent setup" }, { key: "rules", label: "Rulebooks", count: (mapping[a.id] ?? []).length },
         { key: "versions", label: "Versions", count: a.versions.length },
         { key: "runs", label: "Runs", count: agentRuns.length }, { key: "connection", label: "Connection" }, { key: "certification", label: "Certification" },
       ]} />
@@ -55,6 +57,10 @@ export function AgentDetailPage() {
               { k: "Business owner", v: a.owner },
             ]} />
           </Card>
+          <Card title="Score over time" className="lg:col-span-2" actions={<button className="text-[12px] font-medium text-brand-ink hover:underline" onClick={() => setTab("runs")}>All runs</button>}>
+            <ScoreHistory runs={agentRuns} />
+            <p className="mt-2 text-[12px] text-text-3">Green points are re-tests after a fix your team made. Fixes to make are listed in To do.</p>
+          </Card>
           <Card title="Agent">
             <KeyValue items={[
               { k: "Use case", v: a.useCase },
@@ -68,6 +74,7 @@ export function AgentDetailPage() {
         </div>
       )}
 
+      {tab === "apps" && <AppsTab agentName={a.name} />}
       {tab === "setup" && <AgentSetup agent={a} />}
       {tab === "rules" && <AgentRuleCards agent={a} />}
 

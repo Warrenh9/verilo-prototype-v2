@@ -112,7 +112,7 @@ export function GovExportModal({ open, onClose }: { open: boolean; onClose: () =
 }
 
 /** A fix the customer can make themselves (instructions, knowledge, a tool or platform setting, a routing rule), plus a targeted re-test. */
-export function FixSuggestion({ trap, finding }: { trap: string; finding: string }) {
+export function FixSuggestion({ trap, finding, scoreBefore, gain }: { trap: string; finding: string; scoreBefore?: number; gain?: number }) {
   const { scenario: sc, addDecision, persona } = useApp();
   const toast = useToast();
   const fix = fixFor(sc.id, trap);
@@ -140,10 +140,11 @@ export function FixSuggestion({ trap, finding }: { trap: string; finding: string
           ? <StatusPill tone={fix.retest.passed === fix.retest.cases ? "success" : "warning"}>Re-test with the fix: {fix.retest.passed} of {fix.retest.cases} passed</StatusPill>
           : <Button size="sm" icon={FlaskConical} loading={state === "running"} onClick={run}>Test this fix on {fix.retest.cases} targeted cases</Button>}
         <Button size="sm" disabled={tracked || !(persona.can.sign || persona.can.review)} disabledReason={tracked ? "Already tracked" : "Your role can't add actions"}
-          onClick={() => { setTracked(true); addDecision({ id: `d_fix_${trap}_${Date.now()}`, kind: "Condition", agent: agent.name, title: `Fix: ${fix.lever.toLowerCase()} change`, detail: fix.change, owner: fix.who, approvedBy: persona.name, date: sd("Nov 12, 2026"), due: sd("Dec 3, 2026"), status: "Open" });
+          onClick={() => { setTracked(true); addDecision({ id: `d_fix_${trap}_${Date.now()}`, kind: "Condition", agent: agent.name, title: finding, detail: fix.change, owner: fix.who, approvedBy: persona.name, date: sd("Nov 12, 2026"), due: sd("Dec 3, 2026"), status: "Open", stage: 0, scoreBefore, gain,
+              enforcement: { how: `${fix.who}: ${fix.change}`, seen: "Verilo Live starts checking once the change is in" } });
             toast({ tone: "success", title: "Added to To do", body: `Owner: ${fix.who}. When they make the change, Verilo detects it and re-tests.` }); }}>{tracked ? "Added to To do" : "Add to To do"}</Button>
       </div>
-      {state === "done" && <p className="mt-2 text-[12px] text-text-3">Targeted re-test against a copy of the agent with the change applied. Apply it in your own system, then Verilo runs the full 1,000-case comparison before you decide.</p>}
+      {state === "done" && <p className="mt-2 text-[12px] text-text-3">Targeted re-test against a copy of the agent with the change applied. Make the change in your own system; Verilo spots it and re-tests the full set on its own.</p>}
     </div>
   );
 }

@@ -32,9 +32,9 @@ const claimsStops = (region: RegionPack): Stop[] => [
     "1,000 fresh cases, 130 critical, 18 test types. The test set is locked before it's made.",
     "Both versions answer the same cases. The answer key never reaches the agent.",
     "Code checks every number; reviewer agents judge reasoning; about US$20 of AI checking." ] },
-  { path: "/qualify/decision", workspace: "tallowood", title: "4 · Decision", points: [
-    "93, likely 92–95: approve with a condition. Claims missing a quote or proof get human checks for 60 days.",
-    "'What went wrong' lists each finding with its clause and dollar impact. Model 5.0 is at least as good as 4.1, but only just.",
+  { path: "/qualify/decision", workspace: "tallowood", title: "4 · Results", points: [
+    "93, likely 92–95. 'Where it went wrong' groups the failures by cause; click a case ID to replay it step by step across Gmail, the policy desktop and ClaimCenter.",
+    "'How to fix it' names the setting to change. 'Demo: make the changes and re-test' shows the score going up, and it lands in Test results and the agent's score history.",
     "Flip 'Simulate one critical failure': one wrongful decline caps the score at 59 and rejects. The board report follows." ] },
   { path: "/evidence", workspace: "tallowood", title: "Audit log", points: [
     "Every step is a page in a sealed logbook, in plain English: who, what, when.",

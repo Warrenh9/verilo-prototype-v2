@@ -9,7 +9,7 @@ import { PlatformLogo } from "./platforms";
 type Gov = (typeof govPlatforms)[number];
 const FIELDS = [
   { v: "Risk tier", ex: "u_risk_tier" }, { v: "Accountable executive", ex: "u_accountable_exec" }, { v: "Latest decision and score", ex: "u_validation_outcome" },
-  { v: "Open conditions", ex: "Related list: Issues" }, { v: "Accepted risks and expiry", ex: "Related list: Risk acceptances" },
+  { v: "Fixes to make", ex: "Related list: Issues" }, { v: "Score history", ex: "Related list: Assessments" },
   { v: "Fairness pairs result", ex: "u_fairness_result" }, { v: "Link to the sealed audit record", ex: "u_evidence_url" },
 ];
 

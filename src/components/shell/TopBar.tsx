@@ -51,7 +51,7 @@ export function TopBar() {
             <div>Verilo Qualify</div><div className="text-[12px] font-normal text-text-3">Tests on sample or your own past cases, on a schedule and before every change</div>
           </MenuItem>
           <MenuItem disabled hint={<Badge>Coming next</Badge>}>
-            <div>Verilo Live</div><div className="text-[12px] text-text-3">Checks decisions in production and enforces conditions</div>
+            <div>Verilo Live</div><div className="text-[12px] text-text-3">Checks real decisions and end results in production</div>
           </MenuItem>
         </Popover>
       </div>

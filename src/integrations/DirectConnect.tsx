@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Activity, Boxes, Cloud, FileStack, Globe, Wrench, ArrowLeft, Download, Upload, FlaskConical, type LucideIcon } from "lucide-react";
+import { Activity, AppWindow, Boxes, Cloud, FileStack, Globe, Wrench, ArrowLeft, Download, Upload, FlaskConical, type LucideIcon } from "lucide-react";
 import { Button, Callout, Card, CodeBlock, Mono, StatusPill, Switch, useToast } from "../components/ui";
 import { ConnectionTest } from "../components/domain";
 import { useApp } from "../context/AppContext";
@@ -8,9 +8,11 @@ import type { Agent, AgentSource } from "../data/agents";
 import { DeclareModel, Field, inputCls } from "./fields";
 import { PlatformCatalog, PlatformLogo } from "./platforms";
 import { cn } from "../lib/cn";
+import { WorldWizard } from "./WorldWizard";
 
-type Opt = "https" | "mcp" | "platform" | "batch" | "cloud" | "otel";
+type Opt = "world" | "https" | "mcp" | "platform" | "batch" | "cloud" | "otel";
 const OPTIONS: { id: Opt; title: string; best: string; plain: string; icon: LucideIcon }[] = [
+  { id: "world", title: "Agent works across apps (test world)", best: "Agents that use email, business apps, desktops or a VM", plain: "Your agent does a whole job across several apps, such as Gmail, Salesforce and a legacy desktop. Verilo copies each app for every test case and checks the end result in all of them.", icon: AppWindow },
   { id: "https", title: "HTTPS endpoint", best: "In-house agents with an API", plain: "Your agent already has a web address other systems send questions to. Verilo sends its test cases there, like any other caller.", icon: Globe },
   { id: "mcp", title: "Tool harness (MCP)", best: "Agents that call tools", plain: "Your agent looks things up and takes actions through tools. Verilo stands in for those tools, so a test can never pay, email or change a real record.", icon: Wrench },
   { id: "platform", title: "Agent platform", best: "Agents built on a vendor platform", plain: "Your agent was built in a product such as Salesforce, ServiceNow or Microsoft Copilot Studio. Verilo connects to that product with read and test access.", icon: Boxes },
@@ -53,6 +55,7 @@ export function DirectConnect({ onExit }: { onExit?: () => void }) {
         <span className="rounded-lg border border-border bg-bg-subtle p-2.5"><cur.icon className="size-5 text-text-2" aria-hidden /></span>
         <div><h3 className="text-[18px] font-semibold text-text">{cur.title}</h3><p className="max-w-2xl text-[13px] text-text-3">{cur.plain}</p></div>
       </div>
+      {opt === "world" && <WorldWizard />}
       {opt === "https" && <HttpsWizard />}
       {opt === "mcp" && <McpWizard />}
       {opt === "platform" && <PlatformWizard />}

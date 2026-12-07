@@ -118,7 +118,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       schedules: d.schedules,
       setSchedules: (schedules) => patch({ schedules }),
       manualRuns: d.manualRuns,
-      addManualRun: (r) => patch({ manualRuns: [r, ...d.manualRuns] }),
+      addManualRun: (r) => patchWith((cur) => ({ manualRuns: [r, ...cur.manualRuns] })),
       region: regions[regionId],
       setRegion: (id) => { setRegionId(id); log(`Region and regulation pack set to ${regions[id].label}`); },
       register: { ...defaultRegister(scenario, d.extraAgents), ...d.register },

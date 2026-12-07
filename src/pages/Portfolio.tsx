@@ -8,11 +8,11 @@ import { fairnessFor, type Tier } from "../data/governance";
 import type { Agent } from "../data/agents";
 import { cn } from "../lib/cn";
 
-type Appetite = "Within appetite" | "Within, with conditions" | "Outside appetite" | "Not yet known";
+type Appetite = "Within appetite" | "Within, with fixes to make" | "Outside appetite" | "Not yet known";
 const appetiteOf = (a: Agent, accepted: boolean): Appetite =>
-  a.lastDecision === "Rejected" ? (accepted ? "Within, with conditions" : "Outside appetite")
+  a.lastDecision === "Rejected" ? (accepted ? "Within, with fixes to make" : "Outside appetite")
   : a.lastDecision === "Insufficient evidence" || a.lastDecision === "Scheduled" ? "Not yet known"
-  : a.lastDecision === "Approved with conditions" || a.lastDecision === "Change pending" ? "Within, with conditions" : "Within appetite";
+  : a.lastDecision === "Approved with conditions" || a.lastDecision === "Change pending" ? "Within, with fixes to make" : "Within appetite";
 const appTone = (x: Appetite) => (x === "Within appetite" ? "success" : x === "Outside appetite" ? "danger" : x === "Not yet known" ? "info" : "warning");
 
 function Spark({ values }: { values: number[] }) {
@@ -47,9 +47,9 @@ export function PortfolioPage() {
   const f = fairnessFor(sc);
   const byTier = ([1, 2, 3] as Tier[]).map((t) => ({ t, list: rows.filter((r) => r.reg.tier === t) }));
   const attention = [
-    ...rows.filter((r) => r.app === "Outside appetite").map((r) => ({ tone: "danger" as const, text: `${r.a.name} failed its last test and is outside risk appetite. It stays on the current version until fixed.`, to: "/decisions" })),
+    ...rows.filter((r) => r.app === "Outside appetite").map((r) => ({ tone: "danger" as const, text: `${r.a.name} failed its last test and is outside risk appetite. It stays on the current version until fixed.`, to: "/todo" })),
     ...(waiting ? [{ tone: "warning" as const, text: `${waiting} change${waiting > 1 ? "s" : ""} waiting for a decision. Next deadline: ${sc.change.decideBy}.`, to: "/detect" }] : []),
-    ...risks.map((d) => ({ tone: "warning" as const, text: `Risk accepted on ${d.agent} until ${d.due}: ${d.title}.`, to: "/decisions" })),
+    ...risks.map((d) => ({ tone: "warning" as const, text: `Risk accepted on ${d.agent} until ${d.due}: ${d.title}.`, to: "/todo" })),
     ...(f.flips ? [{ tone: "warning" as const, text: `${f.flips} of ${f.pairs} fairness pairs changed outcome on the last ${sc.agents.find((a) => a.id === sc.primaryAgentId)?.name} test. Under fair lending review.`, to: "/register" }] : []),
   ];
 
@@ -63,7 +63,7 @@ export function PortfolioPage() {
           {outside ? <AlertTriangle className="size-5 text-danger" aria-hidden /> : <ShieldCheck className="size-5 text-success" aria-hidden />}
           <div className="text-[16px] font-semibold text-text">
             {outside ? `${outside} of ${rows.length} agents are outside risk appetite` : `All ${rows.length} agents are within risk appetite`}
-            {conds ? `, ${conds} with conditions in place` : ""}.
+            {conds ? `, ${conds} fix${conds > 1 ? "es" : ""} being made` : ""}.
           </div>
         </div>
         <p className="mt-1 text-[13px] text-text-3">Measured against the risk appetite signed off by {appetite.signedBy} on {appetite.signedAt}. Evidence mapped to {region.standards.slice(0, 2).map((s) => s.standard).join(" and ")}.</p>
@@ -120,7 +120,7 @@ export function PortfolioPage() {
         {byTier.map(({ t, list }) => (
           <Card key={t} title={<TierPill tier={t} />}>
             <div className="flex items-end gap-6">
-              {(["Within appetite", "Within, with conditions", "Outside appetite", "Not yet known"] as Appetite[]).map((k) => {
+              {(["Within appetite", "Within, with fixes to make", "Outside appetite", "Not yet known"] as Appetite[]).map((k) => {
                 const n = list.filter((r) => r.app === k).length;
                 return <div key={k}><div className={cn("font-display text-[26px] font-semibold tnum", n && k === "Outside appetite" ? "text-danger" : "text-text")}>{n}</div><div className="text-[11px] text-text-3">{k}</div></div>;
               })}

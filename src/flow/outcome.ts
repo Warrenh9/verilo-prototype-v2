@@ -12,8 +12,8 @@ export const decisionWord: Record<Decision, string> = {
 
 export const decisionHeadline: Record<Decision, string> = {
   Approve: "Accept the change",
-  "Approve with conditions": "Accept the change, with a condition",
-  Reject: "Reject the change",
+  "Approve with conditions": "Accept the change, and make the fixes below",
+  Reject: "Don't use this version yet: fix what went wrong first",
   "Insufficient evidence": "Not enough independent evidence to decide yet",
 };
 

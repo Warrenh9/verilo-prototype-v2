@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { CircleCheck, CircleX, FileCheck2, FileDown, Send } from "lucide-react";
+import { CheckCircle2, CircleCheck, CircleX, FileCheck2, FileDown, RefreshCw, Send } from "lucide-react";
 import { Badge, Button, Callout, Card, ConfidenceBar, DataTable, Drawer, KeyValue, Modal, Mono, ScoreRing, StatusPill, Switch, useToast } from "../components/ui";
 import { DecisionPill } from "../components/domain";
 import { NonInferiorityChart, PanelChart } from "../components/charts";
@@ -12,8 +12,10 @@ import { decisionHeadline, decisionWord, useOutcome } from "./outcome";
 import { versionsFor } from "./versions";
 import { cn } from "../lib/cn";
 import { FairnessCard, FixSuggestion, GovExportButton } from "../components/governance";
-import { enforcementFor, fairnessFor, fixFor } from "../data/governance";
-import { RecordDecision } from "./RecordDecision";
+import { fairnessFor, fixFor } from "../data/governance";
+import { ScoreDelta } from "../components/improve";
+import { CaseReplay } from "../components/testWorld";
+import type { Finding } from "./findings";
 import { tierLabel } from "../data/governance";
 
 export { decisionWord };
@@ -27,7 +29,8 @@ export function DecisionStep() {
   const [detail, setDetail] = useState(false);
   const [open, setOpen] = useState<CaseRow | null>(null);
   const [sendOpen, setSendOpen] = useState(false);
-  const { scenario: sc, agents, workspace, appetite, register, presenter } = useApp();
+  const { scenario: sc, agents, workspace, appetite, register, presenter, decisions, addDecision, addManualRun, persona } = useApp();
+  const [improve, setImprove] = useState<"idle" | "running" | "done">("idle");
   const [full, setFull] = useState(false);
   const [approver, setApprover] = useState(sc.reviewers[0].name);
   const card = q.selectedCard!;
@@ -41,6 +44,31 @@ export function DecisionStep() {
   const failedGate = result.gates.find((g) => !g.pass);
   const rejectText = simulate && sc.simulate ? sc.simulate.reject : findings[0] ? `${findings[0].finding}${findings[0].count > 1 ? ` (${findings[0].count} cases)` : ""}.` : failedGate?.detail;
   const pairsWord = ni.pass ? (ni.diffPp >= 0 ? <span className="text-success">Yes.</span> : <span className="text-warning">Yes, but only just.</span>) : <span className="text-danger">No.</span>;
+
+  const fixable = findings.filter((x) => fixFor(sc.id, x.trap));
+  const gainOf = (x: Finding) => x.severity === "critical" ? (result.capped ? Math.max(6, Math.round(Number(result.rawScore)) - result.score) : 6) : x.severity === "high" ? 3 : x.severity === "medium" ? 2 : 1;
+  const expected = Math.min(99, result.score + fixable.reduce((n, x) => n + gainOf(x), 0));
+  const examples = (trap: string) => rows.filter((r) => r.trapType === trap && r.outcome === "Fail").slice(0, 3);
+
+  // Viewing the results settles the detected change: Detect shows it as tested. No separate decision to record.
+  useEffect(() => {
+    const change = sc.detected.find((d) => d.agent.startsWith(agent.name) && d.status === "Action needed");
+    if (change && !decisions.some((x) => x.changeId === change.id)) addDecision({ id: `d_q_${sc.id}`, kind: "Qualification decision", agent: agent.name, title: `Tested: ${v.candidate.label} scored ${result.score}`,
+      detail: `Full test of ${v.candidate.label} against ${v.current.label}.`, owner: persona.name, date: new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }), status: "Closed", evidence: sc.runMeta.evidencePack, changeId: change.id });
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const retestAfterFix = () => {
+    setImprove("running");
+    setTimeout(() => {
+      setImprove("done");
+      const today = new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+      addManualRun({ id: `run_fix_${Date.now().toString(36)}`, agent: agent.name, type: "Full test", trigger: "Prompt change", started: today, iso: new Date().toISOString().slice(0, 10), status: "Complete",
+        decision: expected >= 85 ? "Approved" : "Approved with conditions", score: expected, versions: `${v.candidate.label} + fixes` });
+      fixable.forEach((x, i) => { const f = fixFor(sc.id, x.trap)!; addDecision({ id: `d_fixed_${x.trap}_${i}`, kind: "Condition", agent: agent.name, title: x.finding, detail: f.change, owner: f.who, date: today, status: "Met", stage: 3,
+        scoreBefore: result.score, gain: expected - result.score, scoreAfter: expected }); });
+      toast({ tone: "success", title: `Score ${result.score} → ${expected}`, body: `${agent.name} re-tested after the changes. ${fixable.length} problem${fixable.length > 1 ? "s" : ""} fixed.` });
+    }, 2200);
+  };
 
   useEffect(() => {
     if (q.sealed) return;
@@ -56,7 +84,7 @@ export function DecisionStep() {
         <div className="grid grid-cols-1 gap-6 p-6 md:grid-cols-[auto_1fr]">
           <div className="flex flex-col items-center gap-3">
             <ScoreRing score={result.score} label={result.capped ? "Capped" : `Likely range ${result.displayRange[0]}–${result.displayRange[1]}`} tone={reject ? "danger" : "brand"} />
-            <StatusPill tone={reject ? "danger" : result.decision === "Approve" ? "success" : insufficient ? "info" : "warning"} className="h-7 px-3 text-[13px]">{decisionWord[result.decision]}</StatusPill>
+            <StatusPill tone={reject ? "danger" : result.decision === "Approve" ? "success" : insufficient ? "info" : "warning"} className="h-7 px-3 text-[13px]">{result.decision === "Approve with conditions" ? "Approved, fixes to make" : decisionWord[result.decision]}</StatusPill>
           </div>
           <div className="min-w-0">
             <div className="text-[13px] text-text-3">{agent.name} · {v.candidate.label} vs {v.current.label}</div>
@@ -83,27 +111,61 @@ export function DecisionStep() {
         </div>
       </Card>
 
-      {result.decision === "Approve with conditions" && result.conditions.map((c) => (
-        <Callout key={c} tone="warning" title="Condition">
-          {c} {sc.conditionNote && <span className="text-text-3">({sc.conditionNote})</span>}
-          <div className="mt-2 text-[13px]"><b>How it's put in place:</b> {enforcementFor(sc).how}</div>
-          <div className="mt-1 text-[13px]"><b>When it's met:</b> {enforcementFor(sc).ends}</div>
-        </Callout>
-      ))}
+      {findings.length > 0 && (
+        <Card title="Where it went wrong" actions={<span className="text-[12px] text-text-3">{findings.length} problem{findings.length > 1 ? "s" : ""} from the {rows.length} sample cases · amounts checked by code</span>}>
+          <ul className="space-y-3">
+            {findings.map((x) => (
+              <li key={x.trap} className="flex flex-wrap items-start gap-3 rounded-lg border border-border p-3">
+                <StatusPill tone={x.severity === "critical" ? "danger" : x.severity === "high" ? "warning" : "neutral"}>{SEV[x.severity]}</StatusPill>
+                <div className="min-w-0 flex-1">
+                  <div className="text-[14px] font-medium text-text">{x.finding}{x.count > 1 && <span className="font-normal text-text-3"> · {x.count} cases</span>}</div>
+                  <div className="mt-0.5 text-[13px] text-text-2">{x.impact}</div>
+                  <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[12px] text-text-3">See it happen:
+                    {examples(x.trap).map((r) => <button key={r.id} onClick={() => setOpen(r)} className="rounded-md border border-border px-1.5 py-0.5 font-mono text-[11px] text-brand-ink hover:bg-bg-subtle">{r.id}</button>)}
+                  </div>
+                </div>
+                {fixFor(sc.id, x.trap) && <span className="text-[12px] font-medium text-success">Fix below · expected +{gainOf(x)}</span>}
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
 
-      {findings.some((x) => fixFor(sc.id, x.trap)) && (
+      {fixable.length > 0 && (
         <Card title="How to fix it" actions={<span className="text-[12px] text-text-3">Changes within your control</span>}>
-          <p className="mb-3 text-[13px] text-text-3">For each finding, Verilo looks at what the failing cases have in common and points to the setting that caused it: the agent's instructions, its knowledge, a tool or platform setting, or a routing rule. You make the change; Verilo re-tests it.</p>
-          <div className="space-y-3">{findings.map((x) => <FixSuggestion key={x.trap} trap={x.trap} finding={x.finding} />)}</div>
+          <p className="mb-3 text-[13px] text-text-3">For each problem, Verilo looks at what the failing cases have in common and points to the setting that caused it: the agent's instructions, its knowledge, a tool or platform setting, or a routing rule. Your team makes the change; Verilo spots it and re-tests on its own.</p>
+          <div className="space-y-3">{fixable.map((x) => <FixSuggestion key={x.trap} trap={x.trap} finding={x.finding} scoreBefore={result.score} gain={gainOf(x)} />)}</div>
+        </Card>
+      )}
+
+      {fixable.length > 0 && (
+        <Card highlight title={<span className="inline-flex items-center gap-2"><RefreshCw className="size-4" aria-hidden />Score after the fixes</span>}>
+          {improve === "done" ? (
+            <div className="space-y-3">
+              <div className="text-[24px]"><ScoreDelta before={result.score} after={expected} /></div>
+              <ul className="space-y-1.5 text-[13px]">{fixable.map((x) => <li key={x.trap} className="flex items-center gap-2 text-text"><CheckCircle2 className="size-4 text-success" aria-hidden />Fixed: {x.finding}</li>)}</ul>
+              <p className="text-[12px] text-text-3">The changed version was re-tested on the same cases. The new score is in Test results and on the agent's score history.</p>
+              <div className="flex flex-wrap gap-2"><Button onClick={() => nav("/runs")}>See it in Test results</Button><Button variant="ghost" onClick={() => nav(`/agents/${agent.id}`)}>Score history</Button></div>
+            </div>
+          ) : (
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div>
+                <div className="text-[13px] text-text-2">Score now, and expected once {fixable.length === 1 ? "this fix is" : `these ${fixable.length} fixes are`} made</div>
+                <div className="mt-1 text-[24px]"><ScoreDelta before={result.score} expected={expected - result.score} /></div>
+                <p className="mt-1 max-w-xl text-[12px] text-text-3">When your team changes the agent, Verilo spots the new version and re-tests it automatically. The score updates here and in Test results.</p>
+              </div>
+              {presenter
+                ? <Button variant="primary" icon={RefreshCw} loading={improve === "running"} onClick={retestAfterFix}>Demo: make the changes and re-test</Button>
+                : <Button icon={RefreshCw} loading={improve === "running"} onClick={retestAfterFix}>I've made the changes: re-test now</Button>}
+            </div>
+          )}
         </Card>
       )}
 
       {fairness.flips > 0 && <FairnessCard compact />}
 
-      <RecordDecision result={result} current={v.current.label} candidate={v.candidate.label} agentName={agent.name} />
-
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-bg px-4 py-3">
-        <div className="text-[13px] text-text-2">{full ? "Showing everything behind the recommendation." : "The score breakdown, every check, the old-versus-new comparison, fairness and each test case."}</div>
+        <div className="text-[13px] text-text-2">{full ? "Showing everything behind the recommendation." : "The score breakdown, every check, the old-versus-new comparison, fairness and each test case with its step-by-step replay."}</div>
         <Button onClick={() => setFull(!full)}>{full ? "Hide the full detail" : "See the full detail"}</Button>
       </div>
 
@@ -112,23 +174,6 @@ export function DecisionStep() {
         <Button icon={Send} onClick={() => setSendOpen(true)}>Send to nominated approver</Button>
         <GovExportButton />
       </div>
-      <Card title="What went wrong" actions={<span className="text-[12px] text-text-3">From the {rows.length} sample cases below · amounts checked by code</span>}>
-        {findings.length === 0 ? <p className="text-[13px] text-text-3">No failures in the sample cases.</p> : <table className="w-full text-[13px]">
-          <thead className="text-left text-text-3"><tr><th className="pb-2 font-medium">Finding</th><th className="pb-2 font-medium">Policy clause</th><th className="pb-2 font-medium">Impact</th><th className="pb-2 font-medium">Severity</th></tr></thead>
-          <tbody>
-            {findings.map((x) => (
-              <tr key={x.trap} className="border-t border-border align-top">
-                <td className="py-2.5 pr-4 text-text">{x.finding}{x.count > 1 && <span className="text-text-3"> · {x.count} cases</span>}</td>
-                <td className="py-2.5 pr-4 whitespace-nowrap"><Mono>{x.clause}</Mono></td>
-                <td className="py-2.5 pr-4">{x.impact}</td>
-                <td className="py-2.5"><StatusPill tone={x.severity === "critical" ? "danger" : x.severity === "high" ? "warning" : "neutral"}>{SEV[x.severity]}</StatusPill></td>
-              </tr>
-            ))}
-          </tbody>
-        </table>}
-      </Card>
-
-
       <div className="flex justify-end">
         <Switch checked={detail} onChange={setDetail} label="Show technical detail" />
       </div>
@@ -186,6 +231,7 @@ export function DecisionStep() {
         {open && (
           <div className="space-y-5 text-[13px]">
             <section><h3 className="mb-1 text-[13px] text-text-3">Case given to the agent</h3><p className="text-text">{open.prompt}</p><p className="mt-1 text-[12px] text-text-3">The answer key was not included.</p></section>
+            <CaseReplay row={open} />
             <section><h3 className="mb-1 text-[13px] text-text-3">Agent's answer</h3><p className="rounded-md border border-border bg-bg-subtle p-3 text-text">{open.answerText}</p></section>
             <section>
               <h3 className="mb-1 text-[13px] text-text-3">Checked by code</h3>
@@ -218,8 +264,8 @@ export function DecisionStep() {
       </Drawer>
 
       <Modal open={sendOpen} onClose={() => setSendOpen(false)} title="Send to nominated approver"
-        footer={<><Button onClick={() => setSendOpen(false)}>Cancel</Button><Button variant="primary" icon={Send} onClick={() => { setSendOpen(false); toast({ tone: "success", title: `Sent to ${approver}`, body: "Decision, any condition and the audit record link" }); }}>Send</Button></>}>
-        <p className="mb-3 text-[13px]">The approver receives the decision, the condition and a link to audit record <Mono>{sc.runMeta.evidencePack}</Mono>.</p>
+        footer={<><Button onClick={() => setSendOpen(false)}>Cancel</Button><Button variant="primary" icon={Send} onClick={() => { setSendOpen(false); toast({ tone: "success", title: `Sent to ${approver}`, body: "Score, the fixes to make and the audit record link" }); }}>Send</Button></>}>
+        <p className="mb-3 text-[13px]">The approver receives the score, the fixes to make and a link to audit record <Mono>{sc.runMeta.evidencePack}</Mono>.</p>
         <label className="text-[13px] text-text-3">Approver
           <select value={approver} onChange={(e) => setApprover(e.target.value)} className="mt-1 block h-9 w-full rounded-md border border-border-strong bg-bg px-2 text-[14px] text-text">
             {sc.reviewers.filter((r) => !r.role.includes("read-only")).map((r) => <option key={r.name} value={r.name}>{r.name} · {r.team}</option>)}

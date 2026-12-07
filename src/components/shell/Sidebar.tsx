@@ -11,7 +11,7 @@ export const sections: Section[] = [
   { to: "/todo", label: "To do", icon: ListTodo, pages: [{ to: "/todo", label: "To do" }, { to: "/detect", label: "Changes found" }, { to: "/reviews", label: "Human review" }] },
   { to: "/register", label: "Agents", icon: Bot, pages: [{ to: "/register", label: "AI register" }, { to: "/test", label: "Test an agent" }, { to: "/runs", label: "Test results" }], also: ["/agents"] },
   { to: "/rule-cards", label: "Rules", icon: ScrollText, pages: [{ to: "/rule-cards", label: "Your rules" }] },
-  { to: "/evidence", label: "Evidence", icon: BookLock, pages: [{ to: "/evidence", label: "Audit log" }, { to: "/decisions", label: "Decisions record" }] },
+  { to: "/evidence", label: "Evidence", icon: BookLock, pages: [{ to: "/evidence", label: "Audit log" }] },
   { to: "/settings", label: "Settings", icon: Settings, pages: [{ to: "/settings", label: "Settings" }, { to: "/integrations", label: "Integrations" }] },
 ];
 export const sectionOf = (path: string) => sections.find((s) => s.pages.some((p) => p.to === path) || s.also?.some((a) => path.startsWith(a)));

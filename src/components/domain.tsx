@@ -11,7 +11,7 @@ export function decisionTone(label?: string): Tone {
     case "Approve with conditions": case "Approved with conditions": case "Change pending": case "Awaiting signature": case "Degraded": case "Nominated review": case "Action needed": case "Change found": case "Needs access": return "warning";
     case "Reject": case "Rejected": case "Offline": case "Fail": return "danger";
     case "Risk accepted": return "warning";
-    case "Decided": return "success";
+    case "Decided": case "Tested": return "success";
     case "Scheduled": case "Running": case "Candidate": case "Testing": case "Insufficient evidence": return "info";
     case "Vendor-certified": case "Verified": case "Certified": return "brand";
     default: return "neutral";

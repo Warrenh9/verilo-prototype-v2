@@ -92,9 +92,11 @@ export interface DecisionItem {
   fixChange?: { what: string; detected: string; source: string };
   /** What lifts a condition, or what happens when a risk acceptance expires. */
   ends?: string;
+  /** For a fix: the agent's score before the change, the expected gain, and the score after the re-test. */
+  scoreBefore?: number; gain?: number; scoreAfter?: number;
 }
 
-export const STAGES = ["Waiting for the change", "Change detected", "Re-testing", "Met"] as const;
+export const STAGES = ["Waiting for the change", "Change found", "Re-testing", "Fixed"] as const;
 export const stageOf = (d: DecisionItem) => d.kind !== "Condition" ? undefined : d.status === "Met" ? 3 : (d.stage ?? 0);
 /** What a condition asks the owner to change, phrased for the agent's own settings. */
 export const conditionHow = (agent: string) => `${agent}'s owner adds this as a rule in the agent's own settings (its instructions, a tool setting or a routing rule). Verilo doesn't change the agent: it detects the change, re-tests it, and Verilo Live checks real decisions against it.`;
@@ -120,12 +122,7 @@ export function seedDecisions(sc: Scenario): DecisionItem[] {
     owner: other.owner, approvedBy: sc.people.modelRisk.name, date: sd("Nov 1, 2026"), due: sd("Dec 15, 2026"), status: "Open", evidence: `ep_${sd("2026-11-01")}_m${sc.id.slice(0, 2)}`,
     enforcement: { how: conditionHow(other.name), seen: ex.condition.seen ?? "Verilo Live: 14 matching cases since the rule went in, all sent to a person" },
     stage: 1, fixChange: { ...conditionFix(other.name, ex.condition.title), detected: sd("Nov 10, 2026") },
-    ends: "Met when the re-test of the changed version passes. Verilo Live keeps checking after that." });
-  out.push({ id: "d_risk", kind: "Risk acceptance", agent: ex.risk.agent === "other" ? other.name : agent.name, title: ex.risk.title, detail: ex.risk.detail,
-    owner: other.owner, approvedBy: sc.people.policyOwner.name, date: sd("Nov 4, 2026"), due: sd("Jan 31, 2027"), status: "Active",
-    ends: "On expiry the agent goes back to the full test schedule and Detect raises it again if it's still unresolved." });
-  out.push({ id: "d_exc", kind: "Risk acceptance", agent: sc.agents[sc.agents.length - 1].name, title: "Weekly health check skipped once", detail: "Test environment was down for vendor maintenance. Approved as a one-off; the next check ran on schedule.",
-    owner: sc.people.modelRisk.name, approvedBy: sc.people.policyOwner.name, date: sd("Oct 19, 2026"), status: "Closed" });
+    ends: "Fixed when the re-test of the changed version passes. Verilo Live keeps checking after that.", scoreBefore: other.lastScore ?? 84, gain: Math.min(5, 99 - (other.lastScore ?? 84)) });
   return out;
 }
 
