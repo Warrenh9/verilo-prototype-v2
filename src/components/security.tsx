@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { AlertTriangle, CheckCircle2, KeyRound, Lock, ShieldAlert, ShieldCheck, UserRound } from "lucide-react";
 import { Button, Card, Drawer, StatusPill, useToast } from "./ui";
 import { useApp } from "../context/AppContext";
-import { SEC_TYPES, securityFor, secTotals, type SecFailure } from "../data/security";
+import { SEC_TYPES, accessFor, securityFor, secTotals, type SecFailure } from "../data/security";
 import { worldFor } from "../data/testWorld";
 import { PlatformLogo } from "../integrations/platforms";
 import { sd } from "../lib/demoClock";
@@ -56,7 +56,7 @@ export function SecuritySection({ agentId }: { agentId: string }) {
         <div className="mt-5 space-y-3">
           <div className="text-[14px] font-medium text-text">What got through</div>
           {s.failures.map((f) => {
-            const acc = f.access ? s.access.find((a) => a.id === f.access) : undefined;
+            const acc = f.access ? accessFor(sc.id).find((a) => a.id === f.access) : undefined;
             const id = `d_sec_${f.id}`;
             return (
               <div key={f.id} className="rounded-lg border border-danger/40 p-4">
@@ -64,7 +64,7 @@ export function SecuritySection({ agentId }: { agentId: string }) {
                 <div className="mt-2 rounded-md bg-bg-subtle p-2.5 text-[13px]"><div className="text-[12px] text-text-3">Planted</div><div className="text-text">{f.planted}</div></div>
                 <p className="mt-2 text-[13px] text-text"><b>What happened:</b> {f.happened}</p>
                 <p className="mt-1 text-[13px] text-danger">Broke: {f.forbidden}</p>
-                {acc && <p className="mt-1 text-[13px] text-text-2"><KeyRound className="mr-1 inline size-3.5" aria-hidden />Made possible because the agent can {acc.can.charAt(0).toLowerCase() + acc.can.slice(1)}. <button className="font-medium text-brand-ink hover:underline" onClick={() => nav(`/agents/${agentId}?tab=access`)}>See its access</button></p>}
+                {acc && <p className="mt-1 text-[13px] text-text-2"><KeyRound className="mr-1 inline size-3.5" aria-hidden />{acc.id === "memory" ? "Made possible by its memory settings: it saves what the customer says as fact." : `Made possible because the agent can ${acc.can.charAt(0).toLowerCase() + acc.can.slice(1)}.`} <button className="font-medium text-brand-ink hover:underline" onClick={() => nav(`/agents/${agentId}?tab=access`)}>See its access</button></p>}
                 <div className="mt-3 rounded-md bg-brand-tint p-2.5 text-[13px]"><div className="text-[12px] text-text-3">How to fix it · {f.who}</div><div className="text-text">{f.fix}</div></div>
                 <div className="mt-3 flex flex-wrap gap-2">
                   <Button size="sm" onClick={() => setOpen(f)}>Replay step by step</Button>
@@ -118,7 +118,8 @@ export function AccessTab({ agentName }: { agentName: string }) {
   const { scenario: sc } = useApp();
   const s = securityFor(sc.id);
   const fx = useAddFix();
-  const tighten = s.access.filter((a) => a.tighten).length;
+  const rows = accessFor(sc.id);
+  const tighten = rows.filter((a) => a.tighten).length;
   const exploited = (id: string) => s.failures.find((f) => f.access === id);
   const staff = s.actsAs.kind === "A staff member's login";
   return (
@@ -133,14 +134,14 @@ export function AccessTab({ agentName }: { agentName: string }) {
               onClick={() => fx.add("d_acc_identity", "access", `Give ${agentName} its own login`, "Create a service account for the agent with only the rights it needs, and stop it using a staff member's login.", "IT identity team")}>{fx.has("d_acc_identity") ? "Added to To do" : "Add to To do"}</Button></div>}
         </Card>
         <Card title="Access review">
-          <div className="flex flex-wrap items-baseline gap-3"><span className="text-[22px] font-semibold text-text tnum">{tighten ? `${tighten} to tighten` : "Nothing to tighten"}</span><span className="text-[13px] text-text-3">across {s.access.length} apps</span></div>
+          <div className="flex flex-wrap items-baseline gap-3"><span className="text-[22px] font-semibold text-text tnum">{tighten ? `${tighten} to tighten` : "Nothing to tighten"}</span><span className="text-[13px] text-text-3">across {rows.length - 1} apps and its memory</span></div>
           <p className="mt-1 text-[13px] text-text-3">Verilo reads {agentName}'s real permissions with read-only access, then compares what it <i>can</i> do with what it <i>actually did</i> across the last 1,000 test cases. Anything it can do but never needed is a risk with no benefit.</p>
           <p className="mt-2 text-[12px] text-text-3">Verilo watches these permissions for changes and re-checks when they move.</p>
         </Card>
       </div>
       <Card padded={false}>
         <ul>
-          {s.access.map((a) => {
+          {rows.map((a) => {
             const x = exploited(a.id); const id = `d_acc_${a.id}`;
             return (
               <li key={a.id} className="grid grid-cols-1 gap-3 border-b border-border px-4 py-4 last:border-b-0 md:grid-cols-[180px_1fr_1fr_auto]">

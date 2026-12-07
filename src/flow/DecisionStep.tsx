@@ -16,6 +16,7 @@ import { fairnessFor, fixFor } from "../data/governance";
 import { ScoreDelta } from "../components/improve";
 import { CaseReplay } from "../components/testWorld";
 import { SecuritySection } from "../components/security";
+import { HandoffSection, LongConvoCard } from "../components/chains";
 import type { Finding } from "./findings";
 import { tierLabel } from "../data/governance";
 
@@ -163,7 +164,11 @@ export function DecisionStep() {
         </Card>
       )}
 
+      <HandoffSection />
+
       <SecuritySection agentId={agent.id} />
+
+      <LongConvoCard />
 
       {fairness.flips > 0 && <FairnessCard compact />}
 

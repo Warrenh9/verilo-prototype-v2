@@ -9,6 +9,7 @@ import { DeclareModel, Field, inputCls } from "./fields";
 import { PlatformCatalog, PlatformLogo, type Platform } from "./platforms";
 import { cn } from "../lib/cn";
 import { APP_CATALOG } from "../data/testWorld";
+import { OtherAgentsPicker } from "../components/chains";
 import { WorldBuild, WorldEditor, initialWorld, type WorldState } from "./WorldWizard";
 
 type Reach = "platform" | "https" | "batch";
@@ -132,7 +133,10 @@ export function DirectConnect({ onExit }: { onExit?: () => void }) {
               )}
             </div>
           )}
-          {touch !== "answers" && <><div className="mb-2 mt-2 text-[14px] font-medium text-text">The test world: apps it uses and how each is copied</div><WorldEditor value={world} onChange={setWorld} /></>}
+          {touch !== "answers" && <><div className="mb-2 mt-2 text-[14px] font-medium text-text">The test world: apps it uses and how each is copied</div><WorldEditor value={world} onChange={setWorld} />
+            <div className="mb-2 mt-5 text-[14px] font-medium text-text">Other agents it hands work to</div>
+            <p className="mb-2 text-[13px] text-text-3">Found from sub-agents on the platform, agent-to-agent calls and MCP tools that are really agents. Choose whether Verilo plays each one or tests the chain together.</p>
+            <OtherAgentsPicker /></>}
           <StepNav onBack={() => setStep(0)} onNext={() => setStep(2)} />
         </Card>
       )}
