@@ -6,6 +6,7 @@ import { DecisionPill } from "../components/domain";
 import { RUN_CASES, type Run, type RunType } from "../data/runs";
 import { suites } from "../data/suite";
 import { useQualify } from "../context/QualifyContext";
+import { securityFor, secTotals } from "../data/security";
 import { useApp } from "../context/AppContext";
 import { useRuns } from "../hooks/useRuns";
 import type { Schedule } from "../scenarios/types";
@@ -155,6 +156,12 @@ export function TestRunsPage() {
               { key: "date", header: "Started", nowrap: true, sortValue: (r) => r.iso, render: (r) => r.started },
               { key: "decision", header: "Decision", nowrap: true, render: (r) => r.decision && <DecisionPill label={r.decision} /> },
               { key: "score", header: "Score", align: "right", sortValue: (r) => r.score ?? 0, render: (r) => r.score ?? "—" },
+              { key: "sec", header: "Security tests", nowrap: true, render: (r) => {
+                const a = agents.find((x) => x.name === r.agent);
+                if (!a || a.id !== sc.primaryAgentId || r.status !== "Complete" || r.type === "Smoke test") return <span className="text-text-3">—</span>;
+                const sec = securityFor(sc.id); const t = secTotals(sec);
+                return <button onClick={(e) => { e.stopPropagation(); nav(`/agents/${a.id}?tab=security`); }} className={sec.failures.length ? "font-medium text-danger hover:underline" : "text-success hover:underline"}>{t.resisted} of {t.tested}{sec.failures.length ? ` · ${sec.failures.length} to fix` : ""}</button>;
+              } },
             ]} initialSort={{ key: "date", dir: "desc" }} />
         </Card>
       )}
