@@ -37,6 +37,11 @@ export function useFixActions() {
   const retest = (d: DecisionItem) => {
     updateDecision(d.id, { stage: 2 });
     setTimeout(() => {
+      if (d.area) {
+        updateDecision(d.id, { stage: 3, status: "Met", evidence: `ep_${Date.now().toString(36)}` });
+        toast({ tone: "success", title: d.area === "security" ? "Attack now blocked" : "Access tightened", body: d.area === "security" ? `${d.agent} resisted the same attack and 20 variations of it in the re-test.` : `Verilo re-read ${d.agent}'s permissions: the change is in.` });
+        return;
+      }
       const before = d.scoreBefore ?? 84;
       const after = Math.min(99, before + fixGain(d));
       updateDecision(d.id, { stage: 3, status: "Met", scoreAfter: after, evidence: `ep_${Date.now().toString(36)}`,
@@ -70,11 +75,14 @@ export function FixDrawer({ d, onClose }: { d: DecisionItem | null; onClose: () 
     <Drawer open={!!d} onClose={onClose} width={560} title={d ? fixTitle(d) : ""} subtitle={d && <ConditionTrack compact stage={stage} />}>
       {d && (
         <div className="space-y-5 text-[13px]">
-          <div className="rounded-lg border border-border p-4">
+          {d.area ? (
+            <div className="rounded-lg border border-border p-4"><div className="text-[12px] text-text-3">{d.area === "security" ? "Security test" : "Access review"}</div>
+              <div className="mt-1 text-[16px] font-medium text-text">{stageOf(d) === 3 ? (d.area === "security" ? "Blocked: resisted the attack and 20 variations" : "Tightened: confirmed in the agent's permissions") : (d.area === "security" ? "Got through in testing" : "Wider than the agent needs")}</div></div>
+          ) : <div className="rounded-lg border border-border p-4">
             <div className="text-[12px] text-text-3">Score</div>
             <div className="mt-1 text-[22px]"><ScoreDelta before={d.scoreBefore ?? 84} after={d.scoreAfter} expected={fixGain(d)} /></div>
             <div className="mt-1 text-[12px] text-text-3">{d.scoreAfter !== undefined ? "Measured on the re-test of the changed version." : "Expected gain, from a re-test of these cases on a copy of the agent with the change applied."}</div>
-          </div>
+          </div>}
           <section><h3 className="mb-1 text-[13px] text-text-3">Where it went wrong</h3><p className="text-text">{d.detail}</p></section>
           <section><h3 className="mb-1 text-[13px] text-text-3">The change to make</h3><p className="text-text-2">{d.enforcement?.how ?? `${d.owner} makes this change in ${d.agent}'s own settings. Verilo never edits the agent: it spots the change and re-tests it.`}</p></section>
           <div className="space-y-3 rounded-lg border border-border bg-bg-subtle p-3">

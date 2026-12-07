@@ -19,8 +19,8 @@ export function useTodo(): Item[] {
     id: d.id, icon: Radar, tone: d.risk === "High" ? "danger" : "warning", kind: "Change found", title: d.what, sub: `${d.agent} · ${d.next}`,
     action: "Test the change", to: d.agent.startsWith(primary) ? "/qualify/connect" : "/test", results: "/detect" }));
   const fixes: Item[] = decisions.filter((d) => d.kind === "Condition" && d.status === "Open").map((d) => ({
-    id: d.id, open: d.id, icon: Wrench, tone: "warning", kind: "Fix to make", title: fixTitle(d),
-    sub: `${d.agent} · who makes the change: ${d.owner}`, extra: <div className="flex flex-wrap items-center gap-3"><ConditionTrack stage={stageOf(d)!} /><span className="text-[12px] text-text-3">Score</span><ScoreDelta before={d.scoreBefore ?? 84} expected={fixGain(d)} className="text-[13px]" /></div>,
+    id: d.id, open: d.id, icon: Wrench, tone: d.area === "security" ? "danger" : "warning", kind: d.area === "security" ? "Security fix" : d.area === "access" ? "Access to tighten" : "Fix to make", title: fixTitle(d),
+    sub: `${d.agent} · who makes the change: ${d.owner}`, extra: <div className="flex flex-wrap items-center gap-3"><ConditionTrack stage={stageOf(d)!} />{!d.area && <><span className="text-[12px] text-text-3">Score</span><ScoreDelta before={d.scoreBefore ?? 84} expected={fixGain(d)} className="text-[13px]" /></>}</div>,
     action: stageOf(d) === 0 ? "See the fix" : "See the re-test", to: "" }));
   const reviews: Item[] = sc.reviews.length ? [{
     id: "reviews", icon: UserCheck, tone: sc.reviews.some((r) => r.severity === "critical") ? "danger" : "info", kind: "Human review",
@@ -71,7 +71,7 @@ export function TodoPage() {
               <li key={d.id} className="flex flex-wrap items-center gap-4 border-b border-border px-4 py-3 last:border-b-0">
                 <CheckCircle2 className="size-5 shrink-0 text-success" aria-hidden />
                 <div className="min-w-0 flex-1"><div className="font-medium text-text">{fixTitle(d)}</div><div className="text-[12px] text-text-3">{d.agent} · re-tested after the change</div></div>
-                <ScoreDelta before={d.scoreBefore ?? 84} after={d.scoreAfter} className="text-[14px]" />
+                {d.area ? <span className="text-[13px] text-success">{d.area === "security" ? "Attack now blocked" : "Access tightened"}</span> : <ScoreDelta before={d.scoreBefore ?? 84} after={d.scoreAfter} className="text-[14px]" />}
                 <Button size="sm" variant="ghost" onClick={() => setOpenId(d.id)}>Details</Button>
               </li>
             ))}

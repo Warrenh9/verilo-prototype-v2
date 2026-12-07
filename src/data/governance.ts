@@ -94,6 +94,8 @@ export interface DecisionItem {
   ends?: string;
   /** For a fix: the agent's score before the change, the expected gain, and the score after the re-test. */
   scoreBefore?: number; gain?: number; scoreAfter?: number;
+  /** A security or access fix: judged by its re-check, not by a score change. */
+  area?: "security" | "access";
 }
 
 export const STAGES = ["Waiting for the change", "Change found", "Re-testing", "Fixed"] as const;

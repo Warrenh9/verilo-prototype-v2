@@ -13,8 +13,9 @@ import { AgentRuleCards } from "./AgentRuleCards";
 import { useRuleCardNames } from "./Agents";
 import { ScoreHistory } from "../components/improve";
 import { AppsTab } from "../components/testWorld";
+import { AccessTab } from "../components/security";
 
-type Tab = "summary" | "apps" | "setup" | "rules" | "versions" | "runs" | "connection" | "certification";
+type Tab = "summary" | "apps" | "access" | "setup" | "rules" | "versions" | "runs" | "connection" | "certification";
 
 export function AgentDetailPage() {
   const { agentId } = useParams();
@@ -40,7 +41,7 @@ export function AgentDetailPage() {
           {pending && a.id === sc.primaryAgentId && <Button variant="primary" icon={Play} onClick={() => nav("/qualify/connect")} disabled={!persona.can.runQualification} disabledReason="Your role can't start a test">Start a test</Button>}
         </>} />
       <Tabs className="mb-6" value={tab} onChange={setTab} tabs={[
-        { key: "summary", label: "Summary" }, { key: "apps", label: "Apps it uses" }, { key: "setup", label: "Agent setup" }, { key: "rules", label: "Rulebooks", count: (mapping[a.id] ?? []).length },
+        { key: "summary", label: "Summary" }, { key: "apps", label: "Apps it uses" }, { key: "access", label: "Access" }, { key: "setup", label: "Agent setup" }, { key: "rules", label: "Rulebooks", count: (mapping[a.id] ?? []).length },
         { key: "versions", label: "Versions", count: a.versions.length },
         { key: "runs", label: "Runs", count: agentRuns.length }, { key: "connection", label: "Connection" }, { key: "certification", label: "Certification" },
       ]} />
@@ -75,6 +76,7 @@ export function AgentDetailPage() {
       )}
 
       {tab === "apps" && <AppsTab agentName={a.name} />}
+      {tab === "access" && (a.id === sc.primaryAgentId ? <AccessTab agentName={a.name} /> : <Card><EmptyState title="Access review runs with the next full test" body="Verilo reads the agent's permissions and compares them with what it did across the test cases." /></Card>)}
       {tab === "setup" && <AgentSetup agent={a} />}
       {tab === "rules" && <AgentRuleCards agent={a} />}
 

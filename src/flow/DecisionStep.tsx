@@ -15,6 +15,7 @@ import { FairnessCard, FixSuggestion, GovExportButton } from "../components/gove
 import { fairnessFor, fixFor } from "../data/governance";
 import { ScoreDelta } from "../components/improve";
 import { CaseReplay } from "../components/testWorld";
+import { SecuritySection } from "../components/security";
 import type { Finding } from "./findings";
 import { tierLabel } from "../data/governance";
 
@@ -161,6 +162,8 @@ export function DecisionStep() {
           )}
         </Card>
       )}
+
+      <SecuritySection agentId={agent.id} />
 
       {fairness.flips > 0 && <FairnessCard compact />}
 
