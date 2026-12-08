@@ -62,7 +62,7 @@ export function HandoffSection() {
   const fx = useAddHandoffFix();
   return (
     <Card title={<span className="inline-flex items-center gap-2"><Network className="size-4" aria-hidden />Hand-offs between agents</span>}
-      actions={<span className="text-[12px] text-text-3">{c.agents.length} agents in the chain · counted in the accuracy score</span>}>
+      actions={<span className="text-[12px] text-text-3">{c.agents.length} agents in the chain · counted in the overall score</span>}>
       <ChainDiagram />
       <div className="mt-4 flex flex-wrap items-baseline gap-3">
         <span className="text-[20px] font-semibold text-text tnum">{t.passed} of {t.tested} hand-offs right</span>

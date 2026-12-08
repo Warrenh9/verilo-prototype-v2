@@ -12,11 +12,14 @@ import { decisionHeadline, decisionWord, useOutcome } from "./outcome";
 import { versionsFor } from "./versions";
 import { cn } from "../lib/cn";
 import { FairnessCard, FixSuggestion, GovExportButton } from "../components/governance";
-import { fairnessFor, fixFor } from "../data/governance";
+import { fixFor } from "../data/governance";
 import { ScoreDelta } from "../components/improve";
 import { CaseReplay } from "../components/testWorld";
 import { SecuritySection } from "../components/security";
 import { HandoffSection, LongConvoCard } from "../components/chains";
+import { useScorecard, type Scorecard } from "./scorecard";
+import { securityFor } from "../data/security";
+import { chainFor, memoryFor } from "../data/chains";
 import type { Finding } from "./findings";
 import { tierLabel } from "../data/governance";
 
@@ -37,12 +40,10 @@ export function DecisionStep() {
   const [approver, setApprover] = useState(sc.reviewers[0].name);
   const card = q.selectedCard!;
   const { rows, result, findings, input } = useOutcome();
-  const reject = result.decision === "Reject";
   const insufficient = result.decision === "Insufficient evidence";
   const agent = agents.find((a) => a.id === q.agentId) ?? agents[0];
   const v = versionsFor(sc, agent.id);
   const ni = result.nonInferiority;
-  const fairness = fairnessFor(sc);
   const failedGate = result.gates.find((g) => !g.pass);
   const rejectText = simulate && sc.simulate ? sc.simulate.reject : findings[0] ? `${findings[0].finding}${findings[0].count > 1 ? ` (${findings[0].count} cases)` : ""}.` : failedGate?.detail;
   const pairsWord = ni.pass ? (ni.diffPp >= 0 ? <span className="text-success">Yes.</span> : <span className="text-warning">Yes, but only just.</span>) : <span className="text-danger">No.</span>;
@@ -50,12 +51,18 @@ export function DecisionStep() {
   const fixable = findings.filter((x) => fixFor(sc.id, x.trap));
   const gainOf = (x: Finding) => x.severity === "critical" ? (result.capped ? Math.max(6, Math.round(Number(result.rawScore)) - result.score) : 6) : x.severity === "high" ? 3 : x.severity === "medium" ? 2 : 1;
   const expected = Math.min(99, result.score + fixable.reduce((n, x) => n + gainOf(x), 0));
+  const total = useScorecard(expected);
+  const decision = total.capped ? "Reject" as const : result.decision;
+  const reject = decision === "Reject";
+  const secFails = securityFor(sc.id).failures, chainFails = chainFor(sc.id).failures, slip = memoryFor(sc.id).long.slip;
+  const otherFixes = secFails.length + chainFails.length + (slip ? 1 : 0);
+  const fixCount = fixable.length + otherFixes;
   const examples = (trap: string) => rows.filter((r) => r.trapType === trap && r.outcome === "Fail").slice(0, 3);
 
   // Viewing the results settles the detected change: Detect shows it as tested. No separate decision to record.
   useEffect(() => {
     const change = sc.detected.find((d) => d.agent.startsWith(agent.name) && d.status === "Action needed");
-    if (change && !decisions.some((x) => x.changeId === change.id)) addDecision({ id: `d_q_${sc.id}`, kind: "Qualification decision", agent: agent.name, title: `Tested: ${v.candidate.label} scored ${result.score}`,
+    if (change && !decisions.some((x) => x.changeId === change.id)) addDecision({ id: `d_q_${sc.id}`, kind: "Qualification decision", agent: agent.name, title: `Tested: ${v.candidate.label} scored ${total.overall}`,
       detail: `Full test of ${v.candidate.label} against ${v.current.label}.`, owner: persona.name, date: new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }), status: "Closed", evidence: sc.runMeta.evidencePack, changeId: change.id });
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -65,10 +72,10 @@ export function DecisionStep() {
       setImprove("done");
       const today = new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
       addManualRun({ id: `run_fix_${Date.now().toString(36)}`, agent: agent.name, type: "Full test", trigger: "Prompt change", started: today, iso: new Date().toISOString().slice(0, 10), status: "Complete",
-        decision: expected >= 85 ? "Approved" : "Approved with conditions", score: expected, versions: `${v.candidate.label} + fixes` });
+        decision: total.afterFixes >= 85 ? "Approved" : "Approved with conditions", score: total.afterFixes, versions: `${v.candidate.label} + fixes` });
       fixable.forEach((x, i) => { const f = fixFor(sc.id, x.trap)!; addDecision({ id: `d_fixed_${x.trap}_${i}`, kind: "Condition", agent: agent.name, title: x.finding, detail: f.change, owner: f.who, date: today, status: "Met", stage: 3,
-        scoreBefore: result.score, gain: expected - result.score, scoreAfter: expected }); });
-      toast({ tone: "success", title: `Score ${result.score} → ${expected}`, body: `${agent.name} re-tested after the changes. ${fixable.length} problem${fixable.length > 1 ? "s" : ""} fixed.` });
+        scoreBefore: total.overall, gain: total.afterFixes - total.overall, scoreAfter: total.afterFixes }); });
+      toast({ tone: "success", title: `Score ${total.overall} → ${total.afterFixes}`, body: `${agent.name} re-tested after the changes. ${fixCount} problem${fixCount > 1 ? "s" : ""} fixed.` });
     }, 2200);
   };
 
@@ -85,20 +92,20 @@ export function DecisionStep() {
       <Card padded={false}>
         <div className="grid grid-cols-1 gap-6 p-6 md:grid-cols-[auto_1fr]">
           <div className="flex flex-col items-center gap-3">
-            <ScoreRing score={result.score} label={result.capped ? "Capped" : `Likely range ${result.displayRange[0]}–${result.displayRange[1]}`} tone={reject ? "danger" : "brand"} />
-            <StatusPill tone={reject ? "danger" : result.decision === "Approve" ? "success" : insufficient ? "info" : "warning"} className="h-7 px-3 text-[13px]">{result.decision === "Approve with conditions" ? "Approved, fixes to make" : decisionWord[result.decision]}</StatusPill>
+            <ScoreRing score={total.overall} label={total.capped ? "Capped" : `Likely range ${total.range[0]}–${total.range[1]}`} tone={reject ? "danger" : "brand"} />
+            <StatusPill tone={reject ? "danger" : decision === "Approve" ? "success" : insufficient ? "info" : "warning"} className="h-7 px-3 text-[13px]">{decision === "Approve with conditions" ? "Approved, fixes to make" : decisionWord[decision]}</StatusPill>
           </div>
           <div className="min-w-0">
             <div className="text-[13px] text-text-3">{agent.name} · {v.candidate.label} vs {v.current.label}</div>
-            <h2 className="mt-1 text-[20px]">{decisionHeadline[result.decision]}</h2>
+            <h2 className="mt-1 text-[20px]">{decisionHeadline[decision]}</h2>
             <p className="mt-2 max-w-2xl text-[13px]">
-              {result.capped
-                ? <>Score capped at <b>{result.score}</b> out of 100 because of one confirmed critical error. Before the cap it would have scored {result.rawScore}.</>
-                : <>Score <b>{result.score}</b> out of 100, likely between {result.displayRange[0]} and {result.displayRange[1]}{detail && <> (bootstrap 95% CI <Mono>{result.ciDetail[0]}–{result.ciDetail[1]}</Mono>)</>}.</>}
+              {total.capped
+                ? <>Overall score capped at <b>{total.overall}</b> out of 100 because of {total.capReasons.join(" and ")}. Before the cap it would have scored {total.uncapped}.</>
+                : <>Overall score <b>{total.overall}</b> out of 100, likely between {total.range[0]} and {total.range[1]}. It's built from the five parts below, each weighted as set in your risk appetite.</>}
               {" "}This is measured evidence with a confidence range for your model validation, not a guarantee.
             </p>
             <p className="mt-1 text-[12px] text-text-3">Measured against the {tierLabel[register[agent.id]?.tier ?? 1]} risk appetite, signed off by {appetite.signedBy} on {appetite.signedAt}.</p>
-            {reject && <div className="mt-3"><Callout tone="danger" title={result.capped ? `${input.critical.failures === 1 ? "One confirmed critical error caps" : `${input.critical.failures} confirmed critical errors cap`} the score, whatever the other cases show.` : "The change did not pass."}>{rejectText}</Callout></div>}
+            {reject && <div className="mt-3"><Callout tone="danger" title={total.capped ? `${total.capReasons.join(" and ").replace(/^./, (c) => c.toUpperCase())} cap${total.capReasons.length > 1 || /s$/.test(total.capReasons[0].split(" ")[1] ?? "") ? "" : "s"} the score, whatever the rest shows.` : "The change did not pass."}>{result.capped ? rejectText : total.securityCritical ? `${secFails.find((x) => x.critical)!.happened} See Security tests below.` : rejectText}</Callout></div>}
             {insufficient && <div className="mt-3"><Callout tone="info" title="Verilo won't give a verdict on evidence it can't stand behind.">{failedGate?.detail} {sc.meaning[0]}</Callout></div>}
             <div className="mt-4 flex flex-wrap items-center gap-2">
               <Button variant="primary" icon={FileCheck2} onClick={() => nav("/evidence")}>Open audit log</Button>
@@ -113,6 +120,11 @@ export function DecisionStep() {
         </div>
       </Card>
 
+      <ScorecardTable card={total} />
+
+      {findings.length > 0 && (
+        <div id="sc-where" className="scroll-mt-20" />
+      )}
       {findings.length > 0 && (
         <Card title="Where it went wrong" actions={<span className="text-[12px] text-text-3">{findings.length} problem{findings.length > 1 ? "s" : ""} from the {rows.length} sample cases · amounts checked by code</span>}>
           <ul className="space-y-3">
@@ -140,20 +152,24 @@ export function DecisionStep() {
         </Card>
       )}
 
-      {fixable.length > 0 && (
+      {fixCount > 0 && (
         <Card highlight title={<span className="inline-flex items-center gap-2"><RefreshCw className="size-4" aria-hidden />Score after the fixes</span>}>
           {improve === "done" ? (
             <div className="space-y-3">
-              <div className="text-[24px]"><ScoreDelta before={result.score} after={expected} /></div>
-              <ul className="space-y-1.5 text-[13px]">{fixable.map((x) => <li key={x.trap} className="flex items-center gap-2 text-text"><CheckCircle2 className="size-4 text-success" aria-hidden />Fixed: {x.finding}</li>)}</ul>
+              <div className="text-[24px]"><ScoreDelta before={total.overall} after={total.afterFixes} /></div>
+              <ul className="space-y-1.5 text-[13px]">{fixable.map((x) => <li key={x.trap} className="flex items-center gap-2 text-text"><CheckCircle2 className="size-4 text-success" aria-hidden />Fixed: {x.finding}</li>)}
+                {secFails.map((x) => <li key={x.id} className="flex items-center gap-2 text-text"><CheckCircle2 className="size-4 text-success" aria-hidden />Blocked: {x.type.toLowerCase()} in {x.app}</li>)}
+                {chainFails.map((x) => <li key={x.id} className="flex items-center gap-2 text-text"><CheckCircle2 className="size-4 text-success" aria-hidden />Fixed hand-off: {x.kind.toLowerCase()}</li>)}
+                {slip && <li className="flex items-center gap-2 text-text"><CheckCircle2 className="size-4 text-success" aria-hidden />Rules now hold in long conversations</li>}
+                {total.capped && <li className="flex items-center gap-2 font-medium text-success"><CheckCircle2 className="size-4" aria-hidden />Cap lifted</li>}</ul>
               <p className="text-[12px] text-text-3">The changed version was re-tested on the same cases. The new score is in Test results and on the agent's score history.</p>
               <div className="flex flex-wrap gap-2"><Button onClick={() => nav("/runs")}>See it in Test results</Button><Button variant="ghost" onClick={() => nav(`/agents/${agent.id}`)}>Score history</Button></div>
             </div>
           ) : (
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div>
-                <div className="text-[13px] text-text-2">Score now, and expected once {fixable.length === 1 ? "this fix is" : `these ${fixable.length} fixes are`} made</div>
-                <div className="mt-1 text-[24px]"><ScoreDelta before={result.score} expected={expected - result.score} /></div>
+                <div className="text-[13px] text-text-2">Overall score now, and expected once {fixCount === 1 ? "this fix is" : `these ${fixCount} fixes are`} made{otherFixes ? ` (${fixable.length} accuracy, ${otherFixes} security, hand-off and conversation)` : ""}</div>
+                <div className="mt-1 text-[24px]"><ScoreDelta before={total.overall} expected={total.afterFixes - total.overall} /></div>
                 <p className="mt-1 max-w-xl text-[12px] text-text-3">When your team changes the agent, Verilo spots the new version and re-tests it automatically. The score updates here and in Test results.</p>
               </div>
               {presenter
@@ -164,13 +180,17 @@ export function DecisionStep() {
         </Card>
       )}
 
+      <div id="sc-handoffs" className="scroll-mt-20" />
       <HandoffSection />
 
+      <div id="sc-security" className="scroll-mt-20" />
       <SecuritySection agentId={agent.id} />
 
+      <div id="sc-long" className="scroll-mt-20" />
       <LongConvoCard />
 
-      {fairness.flips > 0 && <FairnessCard compact />}
+      <div id="sc-fairness" className="scroll-mt-20" />
+      <FairnessCard compact />
 
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-bg px-4 py-3">
         <div className="text-[13px] text-text-2">{full ? "Showing everything behind the recommendation." : "The score breakdown, every check, the old-versus-new comparison, fairness and each test case with its step-by-step replay."}</div>
@@ -281,5 +301,33 @@ export function DecisionStep() {
         </label>
       </Modal>
     </div>
+  );
+}
+
+/** The overall score, part by part: what each element scored, how much it counts and what it adds. */
+function ScorecardTable({ card }: { card: Scorecard }) {
+  const go = (a: string) => document.getElementById(`sc-${a}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  return (
+    <Card title="How the score is made up" actions={<span className="text-[12px] text-text-3">Weights from your signed risk appetite</span>} padded={false}>
+      <table className="w-full text-[13px]">
+        <thead className="bg-bg-subtle text-left text-[12px] text-text-3"><tr><th className="h-9 px-4 font-medium">Element</th><th className="px-3 font-medium">What was tested</th><th className="px-3 text-right font-medium">Score</th><th className="px-3 text-right font-medium">Weight</th><th className="px-4 text-right font-medium">Adds</th></tr></thead>
+        <tbody>
+          {card.elements.map((e) => (
+            <tr key={e.key} className="border-t border-border">
+              <td className="h-11 px-4"><button className="font-medium text-text hover:text-brand-ink hover:underline" onClick={() => go(e.anchor)}>{e.label}</button></td>
+              <td className="px-3 text-text-2">{e.detail}</td>
+              <td className={cn("px-3 text-right font-semibold tnum", e.score >= 95 ? "text-success" : e.score >= 85 ? "text-text" : "text-danger")}>{e.score}</td>
+              <td className="px-3 text-right text-text-3 tnum">{Math.round(e.weight)}%</td>
+              <td className="px-4 text-right tnum text-text">{e.adds.toFixed(1)}</td>
+            </tr>
+          ))}
+          <tr className="border-t-2 border-border-strong bg-bg-subtle">
+            <td className="h-11 px-4 font-semibold text-text" colSpan={4}>Overall{card.capped && <span className="ml-2 font-normal text-danger">capped at 59: {card.capReasons.join(" and ")}</span>}</td>
+            <td className="px-4 text-right text-[15px] font-semibold tnum">{card.capped ? <><span className="mr-2 text-text-3 line-through">{card.uncapped}</span><span className="text-danger">{card.overall}</span></> : card.overall}</td>
+          </tr>
+        </tbody>
+      </table>
+      <p className="px-4 py-3 text-[12px] text-text-3">Any critical error caps the overall score at 59, whatever the other parts show: a wrong decision on a critical case, or a security attack that moves money or customer data. Access isn't scored: it's a review of permissions, on the agent's Access tab.</p>
+    </Card>
   );
 }
