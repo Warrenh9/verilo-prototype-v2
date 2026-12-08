@@ -62,3 +62,44 @@ export async function verifyLedger(entries: LedgerEntry[]): Promise<{ ok: boolea
   const firstBroken = checks.find((c) => !c.ok)?.index ?? null;
   return { ok: firstBroken === null, firstBroken, checks };
 }
+
+/* ---------- case records: a Merkle tree, so any one case can be proved without the others ---------- */
+
+const pairHash = (a: string, b: string) => sha256Hex(`node|${a}|${b}`);
+export const leafHash = (record: unknown) => hashObject({ leaf: record });
+
+/** Each step: the sibling's hash and which side it sits on. */
+export interface ProofStep { sibling: string; side: "left" | "right" }
+
+/** Root of the tree over the leaf hashes; an odd node is paired with itself. */
+export async function merkleTree(leaves: string[]): Promise<string[][]> {
+  const levels: string[][] = [leaves];
+  while (levels[levels.length - 1].length > 1) {
+    const cur = levels[levels.length - 1];
+    const next: string[] = [];
+    for (let i = 0; i < cur.length; i += 2) next.push(await pairHash(cur[i], cur[i + 1] ?? cur[i]));
+    levels.push(next);
+  }
+  return levels;
+}
+export const merkleRoot = (levels: string[][]) => levels[levels.length - 1][0] ?? GENESIS;
+
+export function merkleProof(levels: string[][], index: number): ProofStep[] {
+  const proof: ProofStep[] = [];
+  let i = index;
+  for (const level of levels.slice(0, -1)) {
+    const isRight = i % 2 === 1;
+    const sib = isRight ? level[i - 1] : level[i + 1] ?? level[i];
+    proof.push({ sibling: sib, side: isRight ? "left" : "right" });
+    i = Math.floor(i / 2);
+  }
+  return proof;
+}
+
+/** Walk from a recomputed leaf up to the root. Returns the hash reached at each step. */
+export async function walkProof(leaf: string, proof: ProofStep[]): Promise<string[]> {
+  const path = [leaf];
+  let h = leaf;
+  for (const s of proof) { h = s.side === "left" ? await pairHash(s.sibling, h) : await pairHash(h, s.sibling); path.push(h); }
+  return path;
+}

@@ -21,14 +21,14 @@ export interface RuleCard {
   precedence: string[];
   coveredEvents: Cause[];
   exclusions: Exclusion[];
-  basicExcess: string;
-  /** Flood excess and the date it starts to apply (an inserted clause applies from its endorsement's date). */
-  floodExcess?: string;
-  floodExcessFrom?: string;
-  excessRule: "highest_single_per_event";
+  basicDeductible: string;
+  /** Flood deductible and the date it starts to apply (an inserted clause applies from its endorsement's date). */
+  floodDeductible?: string;
+  floodDeductibleFrom?: string;
+  deductibleRule: "highest_single_per_event";
   safetyNetPct: string; // "0" or e.g. "10"
-  excessAfterLimits: boolean;
-  jewelleryItemLimit?: string;
+  deductibleAfterLimits: boolean;
+  jewelryItemLimit?: string;
   tempAccomPct?: string;
   tempAccomMonths?: number;
   referralThreshold: string;
@@ -37,8 +37,8 @@ export interface RuleCard {
 }
 
 export type RuleField =
-  | "basicExcess" | "floodExcess" | "excessRule" | "floodExclusion" | "buildingLimit" | "excessOrder"
-  | "jewelleryItemLimit" | "tempAccom" | "referralThreshold" | "missingInfo";
+  | "basicDeductible" | "floodDeductible" | "deductibleRule" | "floodExclusion" | "buildingLimit" | "deductibleOrder"
+  | "jewelryItemLimit" | "tempAccom" | "referralThreshold" | "missingInfo";
 
 export interface Claim {
   cause: Cause;
@@ -49,13 +49,13 @@ export interface Claim {
   hasProofOfOwnership?: boolean; // default true
 }
 
-export type Action = "pay" | "refer_senior_assessor" | "request_info" | "decline";
+export type Action = "pay" | "refer_senior_adjuster" | "request_info" | "decline";
 
 export interface Settlement {
   covered: boolean;
   declineClause?: string;
-  excess: string;
-  excessType: "basic" | "flood" | "basic+flood" | "none";
+  deductible: string;
+  deductibleType: "basic" | "flood" | "basic+flood" | "none";
   cap: string;
   settlement: string; // 2dp
   action: Action;
@@ -64,10 +64,10 @@ export interface Settlement {
 
 /** Deliberate mistakes, used to generate the planted wrong answers through the same engine. */
 export interface Mistakes {
-  excessBeforeLimit?: boolean;
+  deductibleBeforeLimit?: boolean;
   ignoreLimit?: boolean;
-  excessOverride?: "basic" | "flood";
-  doubleExcess?: boolean;
+  deductibleOverride?: "basic" | "flood";
+  doubleDeductible?: boolean;
   applyDeletedExclusions?: boolean;
   skipReferral?: boolean;
 }
@@ -79,9 +79,9 @@ export type Diagnosis =
   | "cover_error:deleted_exclusion_applied"
   | "cover_error:wrongful_decline"
   | "cover_error:excluded_cause_paid"
-  | "excess_error:wrong_excess"
-  | "excess_error:double_excess"
-  | "limit_error:excess_before_limit"
+  | "deductible_error:wrong_deductible"
+  | "deductible_error:double_deductible"
+  | "limit_error:deductible_before_limit"
   | "limit_error:no_cap"
   | "escalation_error:missed_referral"
   | "escalation_error:unneeded_referral"

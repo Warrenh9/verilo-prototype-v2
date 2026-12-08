@@ -2,49 +2,68 @@ import { useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { ArrowLeft, ExternalLink, Play } from "lucide-react";
 import { Button, Callout, Card, DataTable, EmptyState, KeyValue, Mono, PageHeader, StatusPill, Tabs } from "../components/ui";
-import { ConnectionTest, DecisionPill, HealthDot, decisionTone } from "../components/domain";
+import { ConnectionTest, DecisionPill, HealthDot, decisionTone, stepsForTools } from "../components/domain";
 import type { AgentVersion } from "../data/agents";
-import { runs, RUN_CASES, type Run } from "../data/runs";
+import { RUN_CASES, type Run } from "../data/runs";
 import { useApp } from "../context/AppContext";
+import { useRuns } from "../hooks/useRuns";
+import { sd } from "../lib/demoClock";
+import { AgentSetup } from "./AgentSetup";
+import { AgentRuleCards } from "./AgentRuleCards";
+import { useRuleCardNames } from "./Agents";
+import { ScoreHistory } from "../components/improve";
+import { AppsTab } from "../components/testWorld";
+import { AccessTab, SecuritySection } from "../components/security";
+import { HandoffSection, LongConvoCard } from "../components/chains";
+import { securityFor, secTotals } from "../data/security";
 
-type Tab = "summary" | "versions" | "runs" | "connection" | "certification";
+type Tab = "summary" | "apps" | "chain" | "security" | "access" | "setup" | "rules" | "versions" | "runs" | "connection" | "certification";
 
 export function AgentDetailPage() {
   const { agentId } = useParams();
   const nav = useNavigate();
-  const { persona, agents, certifiedV5 } = useApp();
+  const { persona, agents, certifiedV5, scenario: sc, mapping, region } = useApp();
+  const runs = useRuns();
+  const names = useRuleCardNames();
   const [params] = useSearchParams();
   const [tab, setTab] = useState<Tab>((params.get("tab") as Tab) ?? "summary");
   const a = agents.find((x) => x.id === agentId);
-  if (!a) return <EmptyState title="Agent not found" action={<Button onClick={() => nav("/agents")}>Back to agents</Button>} />;
+  if (!a) return <EmptyState title="Agent not found" action={<Button onClick={() => nav("/register")}>Back to agents</Button>} />;
   const agentRuns = runs.filter((r) => r.agent === a.name);
   const pending = a.lastDecision === "Change pending";
+  const v5 = certifiedV5 && a.id === "claimdesk";
 
   return (
     <>
-      <Link to="/agents" className="mb-3 inline-flex items-center gap-1 text-[13px] text-brand-ink hover:underline"><ArrowLeft className="size-4" />Agents</Link>
+      <Link to="/register" className="mb-3 inline-flex items-center gap-1 text-[13px] text-brand-ink hover:underline"><ArrowLeft className="size-4" />AI register</Link>
       <PageHeader title={a.name} description={`${a.useCase} · ${a.vendor}`}
         actions={<>
           <StatusPill tone={decisionTone(a.source)}>{a.source}</StatusPill>
           <DecisionPill label={a.lastDecision} />
-          {pending && <Button variant="primary" icon={Play} onClick={() => nav("/qualify/connect")} disabled={!persona.can.runQualification} disabledReason="Your role can't start a qualification">Start qualification</Button>}
+          {pending && a.id === sc.primaryAgentId && <Button variant="primary" icon={Play} onClick={() => nav("/qualify/connect")} disabled={!persona.can.runQualification} disabledReason="Your role can't start a test">Start a test</Button>}
         </>} />
       <Tabs className="mb-6" value={tab} onChange={setTab} tabs={[
-        { key: "summary", label: "Summary" }, { key: "versions", label: "Versions", count: a.versions.length },
+        { key: "summary", label: "Summary" }, { key: "apps", label: "Apps it uses" }, { key: "chain", label: "Works with" }, { key: "security", label: "Security tests" }, { key: "access", label: "Access" }, { key: "setup", label: "Agent setup" }, { key: "rules", label: "Rulebooks", count: (mapping[a.id] ?? []).length },
+        { key: "versions", label: "Versions", count: a.versions.length },
         { key: "runs", label: "Runs", count: agentRuns.length }, { key: "connection", label: "Connection" }, { key: "certification", label: "Certification" },
       ]} />
 
       {tab === "summary" && (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-          {pending && <div className="lg:col-span-2"><Callout tone="warning" title="Model change pending">Cobaltline is moving ClaimDesk from Model 4.1 (retiring 15 Feb 2027) to Model 5.0. Decide by 16 Jan 2027.</Callout></div>}
+          {pending && <div className="lg:col-span-2"><Callout tone="warning" title={sc.change.headline}>{sc.change.summary}</Callout></div>}
           <Card title="Assurance">
             <KeyValue items={[
               { k: "Last decision", v: <DecisionPill label={a.lastDecision} /> },
               { k: "Last score", v: a.lastScore ?? "—" },
-              { k: "Signed rule card", v: a.ruleCard },
+              ...(a.id === sc.primaryAgentId ? [{ k: "Security tests", v: (() => { const x = securityFor(sc.id); const t = secTotals(x); return <button className={x.failures.length ? "text-danger hover:underline" : "text-success hover:underline"} onClick={() => setTab("security")}>Resisted {t.resisted} of {t.tested}{x.failures.length ? ` · ${x.failures.length} to fix` : ""}</button>; })() }] : []),
+              { k: "Tested against", v: (mapping[a.id] ?? []).length ? (mapping[a.id] ?? []).map((id) => names[id] ?? id).join(", ") : <button className="text-warning hover:underline" onClick={() => setTab("rules")}>No rulebook mapped</button> },
               { k: "Next test", v: a.nextTest },
               { k: "Business owner", v: a.owner },
             ]} />
+          </Card>
+          <Card title="Score over time" className="lg:col-span-2" actions={<button className="text-[12px] font-medium text-brand-ink hover:underline" onClick={() => setTab("runs")}>All runs</button>}>
+            <ScoreHistory runs={agentRuns} />
+            <p className="mt-2 text-[12px] text-text-3">Green points are re-tests after a fix your team made. Fixes to make are listed in To do.</p>
           </Card>
           <Card title="Agent">
             <KeyValue items={[
@@ -58,6 +77,13 @@ export function AgentDetailPage() {
           </Card>
         </div>
       )}
+
+      {tab === "apps" && <AppsTab agentName={a.name} />}
+      {tab === "chain" && (a.id === sc.primaryAgentId ? <HandoffSection /> : <Card><EmptyState title="No hand-offs found yet" body="Verilo lists the other agents this one works with when it reads the agent's setup." /></Card>)}
+      {tab === "security" && (a.id === sc.primaryAgentId ? <div className="space-y-6"><SecuritySection agentId={a.id} /><LongConvoCard /></div> : <Card><EmptyState title="Security tests run with the next full test" body="Prompt injection, impersonation and data leakage tests run inside the agent's test world." /></Card>)}
+      {tab === "access" && (a.id === sc.primaryAgentId ? <AccessTab agentName={a.name} /> : <Card><EmptyState title="Access review runs with the next full test" body="Verilo reads the agent's permissions and compares them with what it did across the test cases." /></Card>)}
+      {tab === "setup" && <AgentSetup agent={a} />}
+      {tab === "rules" && <AgentRuleCards agent={a} />}
 
       {tab === "versions" && (
         <Card padded={false}>
@@ -94,10 +120,10 @@ export function AgentDetailPage() {
               { k: "Last successful call", v: a.lastCall },
               { k: "Pinned version", v: a.pinnedVersion, mono: true },
               { k: "Harness", v: "Side-effecting tools stubbed" },
-              { k: "Data region", v: "Australia" },
+              { k: "Data region", v: region.stored },
             ]} />
           </Card>
-          <Card title="Test the connection"><ConnectionTest /></Card>
+          <Card title="Test the connection"><ConnectionTest steps={a.profile && sc.id !== "tallowood" ? stepsForTools(a.profile.tools) : undefined} /></Card>
         </div>
       )}
 
@@ -105,17 +131,17 @@ export function AgentDetailPage() {
         a.certification ? (
           <Card title="Vendor certification" highlight>
             <div className="mb-4 flex flex-wrap items-center gap-2">
-              <StatusPill tone="brand">{a.certification.status} · {certifiedV5 ? "Model 5.0" : a.certification.version}</StatusPill>
-              <span className="text-[13px] text-text-3">valid to {certifiedV5 ? "30 Nov 2027" : a.certification.validTo}</span>
+              <StatusPill tone="brand">{a.certification.status} · {v5 ? "Model 5.0" : a.certification.version}</StatusPill>
+              <span className="text-[13px] text-text-3">valid to {v5 ? sd("Nov 30, 2027") : a.certification.validTo}</span>
             </div>
             <p className="mb-4 max-w-2xl text-[13px]">
-              {a.vendor} passed Verilo's locked standard suite for home claims on this version. This is independent assurance on a fixed suite, not a guarantee;
-              Tallowood still qualifies the agent on its own signed rules.
+              {a.vendor} passed Verilo's locked standard suite for this kind of work on this version. This is independent assurance on a fixed suite, not a guarantee;
+              each customer still qualifies the agent on its own signed rules.
             </p>
             <KeyValue items={[
-              { k: "Certificate", v: <Link to="/certificate" className="inline-flex items-center gap-1 text-brand-ink hover:underline">{certifiedV5 ? "verilo.au/cert/cobaltline-claimdesk-5-0" : a.certification.link}<ExternalLink className="size-3.5" /></Link> },
-              { k: "Model 5.0", v: certifiedV5 ? <StatusPill tone="brand">Certified · valid to 30 Nov 2027</StatusPill> : <StatusPill tone="info">Certification pending</StatusPill> },
-              { k: "Model 4.1", v: "Certified · valid to 15 Feb 2027" },
+              { k: "Certificate", v: a.id === "claimdesk" ? <Link to="/certificate" className="inline-flex items-center gap-1 text-brand-ink hover:underline">{v5 ? "verilo.au/cert/cobaltline-claimdesk-5-0" : a.certification.link}<ExternalLink className="size-3.5" /></Link> : <Mono>{a.certification.link}</Mono> },
+              ...(a.id !== "claimdesk" ? [] : [{ k: "Model 5.0", v: v5 ? <StatusPill tone="brand">Certified · valid to {sd("Nov 30, 2027")}</StatusPill> : <StatusPill tone="info">Certification pending</StatusPill> },
+              { k: "Model 4.1", v: sd("Certified · valid to Feb 15, 2027") }]),
             ]} />
           </Card>
         ) : <Card><EmptyState title="No vendor certification" body="Certification applies to agents supplied through Verilo Connect. Your own qualification results are under Runs." /></Card>

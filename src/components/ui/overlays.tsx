@@ -4,7 +4,7 @@ import { X } from "lucide-react";
 import { cn } from "../../lib/cn";
 import { StatusPill, type Tone } from "./primitives";
 
-/** Shared behaviour: Esc closes, focus moves in on open, Tab is trapped, focus restores on close. */
+/** Shared behavior: Esc closes, focus moves in on open, Tab is trapped, focus restores on close. */
 function useDialog(open: boolean, onClose: () => void) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {

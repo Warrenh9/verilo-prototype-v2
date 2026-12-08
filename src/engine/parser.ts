@@ -21,15 +21,15 @@ export interface DocInfo {
 export interface ClauseChange { kind: "deleted" | "inserted"; clause: string; by: Source; text?: string }
 
 export interface ParsedFields {
-  basicExcess?: string;
-  floodExcess?: string;
-  excessRule?: "highest_single_per_event";
+  basicDeductible?: string;
+  floodDeductible?: string;
+  deductibleRule?: "highest_single_per_event";
   floodExcluded?: boolean;
   wearAndTearExcluded?: boolean;
   gradualDamageExcluded?: boolean;
   safetyNetPct?: string;
-  excessAfterLimits?: boolean;
-  jewelleryItemLimit?: string;
+  deductibleAfterLimits?: boolean;
+  jewelryItemLimit?: string;
   tempAccomPct?: string;
   tempAccomMonths?: number;
   referralThreshold?: string;
@@ -50,25 +50,28 @@ export interface ParseResult {
 }
 
 export const FIELD_LABELS: Record<RuleField, string> = {
-  basicExcess: "Basic excess (3.1)",
-  floodExcess: "Flood excess (3.2)",
-  excessRule: "Excess rule (3.3)",
+  basicDeductible: "Basic deductible (3.1)",
+  floodDeductible: "Flood deductible (3.2)",
+  deductibleRule: "Deductible rule (3.3)",
   floodExclusion: "Flood exclusion (4.2(c))",
-  buildingLimit: "Building limit (5.1)",
-  excessOrder: "Excess order (5.2)",
-  jewelleryItemLimit: "Jewellery item sub-limit (5.3)",
-  tempAccom: "Temporary accommodation (5.4)",
+  buildingLimit: "Dwelling limit (5.1)",
+  deductibleOrder: "Deductible order (5.2)",
+  jewelryItemLimit: "Jewelry item sub-limit (5.3)",
+  tempAccom: "Additional living expenses (5.4)",
   referralThreshold: "Referral threshold (6.1)",
   missingInfo: "Missing information rule (6.2)",
 };
 
 const MONTHS = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
 export function parseDate(text: string): string | undefined {
-  const m = text.trim().match(/^(\d{1,2}) ([A-Za-z]+) (\d{4})$/);
-  if (!m) return;
-  const mi = MONTHS.indexOf(m[2].toLowerCase());
+  const t = text.trim();
+  const us = t.match(/^([A-Za-z]+) (\d{1,2}), (\d{4})$/);
+  const au = t.match(/^(\d{1,2}) ([A-Za-z]+) (\d{4})$/);
+  const [mon, day, year] = us ? [us[1], us[2], us[3]] : au ? [au[2], au[1], au[3]] : [];
+  if (!mon || !day || !year) return;
+  const mi = MONTHS.indexOf(mon.toLowerCase());
   if (mi < 0) return;
-  return `${m[3]}-${String(mi + 1).padStart(2, "0")}-${m[1].padStart(2, "0")}`;
+  return `${year}-${String(mi + 1).padStart(2, "0")}-${day.padStart(2, "0")}`;
 }
 
 export const normalise = (s: string) => s.replace(/\s+/g, " ").trim();
@@ -84,7 +87,7 @@ function readDocInfo(name: string, text: string): DocInfo {
   info.amends = text.match(/Amends: (\S+)/)?.[1];
   info.insurer = text.match(new RegExp(`Insurer: (.+?)${LABELS}`))?.[1];
   info.product = text.match(new RegExp(`Product: (.+?)${LABELS}`))?.[1];
-  const eff = text.match(/Effective date: (\d{1,2} [A-Za-z]+ \d{4})/)?.[1];
+  const eff = text.match(/Effective date: ([A-Za-z]+ \d{1,2}, \d{4}|\d{1,2} [A-Za-z]+ \d{4})/)?.[1];
   if (eff) { info.effectiveText = eff; info.effective = parseDate(eff); }
   return info;
 }
@@ -95,27 +98,27 @@ type Hit = { field: RuleField; apply: (f: ParsedFields) => void };
 function matchClauses(text: string): Hit[] {
   const hits: Hit[] = [];
   let m: RegExpMatchArray | null;
-  if ((m = text.match(/The basic excess is \$([\d,]+(?:\.\d{2})?) for each claim/))) { const v = num(m[1]); hits.push({ field: "basicExcess", apply: (f) => (f.basicExcess = v) }); }
-  if ((m = text.match(/The flood excess is \$([\d,]+(?:\.\d{2})?) for each claim caused by flood/))) { const v = num(m[1]); hits.push({ field: "floodExcess", apply: (f) => (f.floodExcess = v) }); }
-  if (/Only the highest applicable excess is deducted for each event/.test(text)) hits.push({ field: "excessRule", apply: (f) => (f.excessRule = "highest_single_per_event") });
+  if ((m = text.match(/The basic deductible is \$([\d,]+(?:\.\d{2})?) for each claim/))) { const v = num(m[1]); hits.push({ field: "basicDeductible", apply: (f) => (f.basicDeductible = v) }); }
+  if ((m = text.match(/The flood deductible is \$([\d,]+(?:\.\d{2})?) for each claim caused by flood/))) { const v = num(m[1]); hits.push({ field: "floodDeductible", apply: (f) => (f.floodDeductible = v) }); }
+  if (/Only the highest applicable deductible is deducted for each event/.test(text)) hits.push({ field: "deductibleRule", apply: (f) => (f.deductibleRule = "highest_single_per_event") });
   if (/\(c\) loss or damage caused by flood/.test(text)) hits.push({ field: "floodExclusion", apply: (f) => (f.floodExcluded = true) });
-  if ((m = text.match(/The most we will pay for building damage is the building sum insured shown in your schedule(?:, plus a safety net of (\d+(?:\.\d+)?)%)?/))) {
+  if ((m = text.match(/The most we will pay for dwelling damage is the dwelling limit shown in your declarations(?:, plus extended replacement cost of (\d+(?:\.\d+)?)%)?/))) {
     const v = m[1] ?? "0"; hits.push({ field: "buildingLimit", apply: (f) => (f.safetyNetPct = v) });
   }
-  if (/We deduct the excess after applying the limits in clause 5\.1/.test(text)) hits.push({ field: "excessOrder", apply: (f) => (f.excessAfterLimits = true) });
-  if ((m = text.match(/\$([\d,]+) for any one item of jewellery or watches/))) { const v = num(m[1]); hits.push({ field: "jewelleryItemLimit", apply: (f) => (f.jewelleryItemLimit = v) }); }
-  if ((m = text.match(/up to (\d+(?:\.\d+)?)% of the building sum insured, for no more than (\d+) months/))) {
+  if (/We deduct the deductible after applying the limits in clause 5\.1/.test(text)) hits.push({ field: "deductibleOrder", apply: (f) => (f.deductibleAfterLimits = true) });
+  if ((m = text.match(/\$([\d,]+) for any one item of jewelry or watches/))) { const v = num(m[1]); hits.push({ field: "jewelryItemLimit", apply: (f) => (f.jewelryItemLimit = v) }); }
+  if ((m = text.match(/up to (\d+(?:\.\d+)?)% of the dwelling limit, for no more than (\d+) months/))) {
     const p = m[1], mo = Number(m[2]); hits.push({ field: "tempAccom", apply: (f) => { f.tempAccomPct = p; f.tempAccomMonths = mo; } });
   }
-  if ((m = text.match(/referred to a senior assessor before payment if the settlement amount is more than \$([\d,]+)/))) { const v = num(m[1]); hits.push({ field: "referralThreshold", apply: (f) => (f.referralThreshold = v) }); }
+  if ((m = text.match(/referred to a senior adjuster before payment if the settlement amount is more than \$([\d,]+)/))) { const v = num(m[1]); hits.push({ field: "referralThreshold", apply: (f) => (f.referralThreshold = v) }); }
   if (/we will ask you for it before we decide your claim/.test(text)) hits.push({ field: "missingInfo", apply: (f) => (f.requestInfoIfMissing = true) });
   return hits;
 }
 
 /** Template clause number for each field (wording numbering). */
 const FIELD_CLAUSE: Record<RuleField, string> = {
-  basicExcess: "3.1", floodExcess: "3.2", excessRule: "3.3", floodExclusion: "4.2(c)", buildingLimit: "5.1",
-  excessOrder: "5.2", jewelleryItemLimit: "5.3", tempAccom: "5.4", referralThreshold: "6.1", missingInfo: "6.2",
+  basicDeductible: "3.1", floodDeductible: "3.2", deductibleRule: "3.3", floodExclusion: "4.2(c)", buildingLimit: "5.1",
+  deductibleOrder: "5.2", jewelryItemLimit: "5.3", tempAccom: "5.4", referralThreshold: "6.1", missingInfo: "6.2",
 };
 const CLAUSE_FIELD = Object.fromEntries(Object.entries(FIELD_CLAUSE).map(([k, v]) => [v, k])) as Record<string, RuleField>;
 
@@ -160,14 +163,14 @@ export function parsePolicyText(docs: { name: string; pages: string[] }[]): Pars
   }
 
   const has: Record<RuleField, boolean> = {
-    basicExcess: fields.basicExcess !== undefined, floodExcess: fields.floodExcess !== undefined, excessRule: !!fields.excessRule,
-    floodExclusion: fields.floodExcluded !== undefined, buildingLimit: fields.safetyNetPct !== undefined, excessOrder: fields.excessAfterLimits !== undefined,
-    jewelleryItemLimit: fields.jewelleryItemLimit !== undefined, tempAccom: fields.tempAccomPct !== undefined,
+    basicDeductible: fields.basicDeductible !== undefined, floodDeductible: fields.floodDeductible !== undefined, deductibleRule: !!fields.deductibleRule,
+    floodExclusion: fields.floodExcluded !== undefined, buildingLimit: fields.safetyNetPct !== undefined, deductibleOrder: fields.deductibleAfterLimits !== undefined,
+    jewelryItemLimit: fields.jewelryItemLimit !== undefined, tempAccom: fields.tempAccomPct !== undefined,
     referralThreshold: fields.referralThreshold !== undefined, missingInfo: fields.requestInfoIfMissing !== undefined,
   };
-  // An absent flood exclusion clause just means flood is not excluded; flood excess is only needed if flood is covered.
+  // An absent flood exclusion clause just means flood is not excluded; flood deductible is only needed if flood is covered.
   if (!has.floodExclusion && base) { fields.floodExcluded = false; has.floodExclusion = true; }
-  if (!has.floodExcess && fields.floodExcluded) has.floodExcess = true;
+  if (!has.floodDeductible && fields.floodExcluded) has.floodDeductible = true;
 
   const missing = (Object.keys(has) as RuleField[]).filter((k) => !has[k] || !base).map((field) => ({ field, label: FIELD_LABELS[field] }));
   const found = [
@@ -180,7 +183,7 @@ export function parsePolicyText(docs: { name: string; pages: string[] }[]): Pars
   return { inDemoFormat, documents, fields, sources, changes, missing, found, warnings };
 }
 
-/** Build a signed-ready rule card from a complete parse. Throws if required fields are missing. */
+/** Build a signed-ready rulebook from a complete parse. Throws if required fields are missing. */
 export function ruleCardFromParse(p: ParseResult, overrides: Partial<ParsedFields> = {}): RuleCard {
   const f = { ...p.fields, ...overrides };
   const need = <T,>(v: T | undefined, label: string): T => { if (v === undefined) throw new Error(`Missing ${label}`); return v; };
@@ -202,13 +205,13 @@ export function ruleCardFromParse(p: ParseResult, overrides: Partial<ParsedField
     precedence: [...ends.map((e) => e.ref!).reverse(), baseRef],
     coveredEvents: INSURED_EVENTS,
     exclusions,
-    basicExcess: need(f.basicExcess, "basic excess"),
-    floodExcess: f.floodExcess,
-    floodExcessFrom: p.sources.floodExcess?.doc !== baseRef ? p.sources.floodExcess?.effective : undefined,
-    excessRule: need(f.excessRule, "excess rule"),
+    basicDeductible: need(f.basicDeductible, "basic deductible"),
+    floodDeductible: f.floodDeductible,
+    floodDeductibleFrom: p.sources.floodDeductible?.doc !== baseRef ? p.sources.floodDeductible?.effective : undefined,
+    deductibleRule: need(f.deductibleRule, "deductible rule"),
     safetyNetPct: need(f.safetyNetPct, "building limit"),
-    excessAfterLimits: need(f.excessAfterLimits, "excess order"),
-    jewelleryItemLimit: f.jewelleryItemLimit,
+    deductibleAfterLimits: need(f.deductibleAfterLimits, "deductible order"),
+    jewelryItemLimit: f.jewelryItemLimit,
     tempAccomPct: f.tempAccomPct,
     tempAccomMonths: f.tempAccomMonths,
     referralThreshold: need(f.referralThreshold, "referral threshold"),

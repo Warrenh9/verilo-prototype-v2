@@ -7,10 +7,12 @@ import { cn } from "../lib/cn";
 /** Decision / status word → tone. Every status is shown with icon + word. */
 export function decisionTone(label?: string): Tone {
   switch (label) {
-    case "Approve": case "Approved": case "Signed": case "Healthy": case "Complete": case "Pass": return "success";
-    case "Approve with conditions": case "Approved with conditions": case "Change pending": case "Awaiting signature": case "Degraded": case "Nominated review": return "warning";
+    case "Approve": case "Approved": case "Signed": case "Healthy": case "Complete": case "Pass": case "Cleared": case "Watching": case "On": return "success";
+    case "Approve with conditions": case "Approved with conditions": case "Change pending": case "Awaiting signature": case "Degraded": case "Nominated review": case "Action needed": case "Change found": case "Needs access": return "warning";
     case "Reject": case "Rejected": case "Offline": case "Fail": return "danger";
-    case "Scheduled": case "Running": case "Candidate": return "info";
+    case "Risk accepted": return "warning";
+    case "Decided": case "Tested": return "success";
+    case "Scheduled": case "Running": case "Candidate": case "Testing": case "Insufficient evidence": return "info";
     case "Vendor-certified": case "Verified": case "Certified": return "brand";
     default: return "neutral";
   }
@@ -29,7 +31,8 @@ export function SourceChip({ source, text }: { source?: Source; text?: string })
 }
 
 /** Scripted round trip: one sample case through the harness, with timings. Side-effecting tools are stubbed. */
-const STEPS: { at: number; line: string; tone?: "warn" | "ok" }[] = [
+export type TestStep = { at: number; line: string; tone?: "warn" | "ok" };
+const DEFAULT_STEPS: TestStep[] = [
   { at: 0, line: "→ send case smoke_0001 (storm, quote $18,900, SI $610,000) — answer key withheld" },
   { at: 38, line: "← agent acknowledged" },
   { at: 112, line: "  tool get_policy(TMI-HOME-v3) → harness fixture" },
@@ -39,7 +42,16 @@ const STEPS: { at: number; line: string; tone?: "warn" | "ok" }[] = [
   { at: 1418, line: "← answer: covered · $18,150.00 · pay", tone: "ok" },
 ];
 
-export function ConnectionTest({ onDone, label = "Test connection" }: { onDone?: () => void; label?: string }) {
+/** Round-trip lines built from an agent's declared tools. */
+export function stepsForTools(tools: { name: string; inTests: string }[]): TestStep[] {
+  const out: TestStep[] = [{ at: 0, line: "→ send case smoke_0001 (sample case) — answer key withheld" }, { at: 38, line: "← agent acknowledged" }];
+  tools.forEach((t, i) => out.push({ at: 110 + i * 240, line: t.inTests === "Blocked in tests" ? `  tool ${t.name} → STUBBED · recorded, nothing real happens` : t.inTests === "Recorded, not run" ? `  tool ${t.name} → agent-side, value recorded` : `  tool ${t.name} → harness fixture`, tone: t.inTests === "Blocked in tests" ? "warn" : undefined }));
+  out.push({ at: 110 + tools.length * 240 + 120, line: "← answer received and recorded", tone: "ok" });
+  return out;
+}
+
+export function ConnectionTest({ onDone, label = "Test connection", steps }: { onDone?: () => void; label?: string; steps?: TestStep[] }) {
+  const STEPS = steps ?? DEFAULT_STEPS;
   const [shown, setShown] = useState<number>(-1);
   const [running, setRunning] = useState(false);
   const timers = useRef<number[]>([]);
@@ -57,7 +69,7 @@ export function ConnectionTest({ onDone, label = "Test connection" }: { onDone?:
     <div>
       <div className="flex items-center gap-3">
         <Button icon={PlugZap} onClick={run} loading={running}>{label}</Button>
-        {done && <StatusPill tone="success">Round trip 1.42 s</StatusPill>}
+        {done && <StatusPill tone="success">Round trip {(STEPS[STEPS.length - 1].at / 1000).toFixed(2)} s</StatusPill>}
         {!done && !running && <span className="text-[13px] text-text-3">Sends one sample case. Nothing real moves.</span>}
       </div>
       {shown >= 0 && (

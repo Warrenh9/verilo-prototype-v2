@@ -105,17 +105,21 @@ export function Card({ title, actions, children, className, padded = true, highl
 }
 
 /* ---------- StatTile ---------- */
-export function StatTile({ label, value, hint, icon: Icon, tone }: { label: ReactNode; value: ReactNode; hint?: ReactNode; icon?: LucideIcon; tone?: Tone }) {
-  return (
-    <div className="rounded-lg border border-border bg-bg p-5">
+export function StatTile({ label, value, hint, icon: Icon, tone, onClick, cta }: { label: ReactNode; value: ReactNode; hint?: ReactNode; icon?: LucideIcon; tone?: Tone; onClick?: () => void; cta?: string }) {
+  const body = (
+    <>
       <div className="flex items-center justify-between text-[13px] text-text-3">
         <span>{label}</span>
         {Icon && <Icon className="size-4 text-text-3" aria-hidden />}
       </div>
       <div className="mt-2 font-display text-[30px] leading-9 font-semibold text-text tnum">{value}</div>
       {hint && <div className="mt-1 text-[13px]">{tone ? <StatusPill tone={tone}>{hint}</StatusPill> : <span className="text-text-3">{hint}</span>}</div>}
-    </div>
+      {onClick && <div className="mt-3 text-[12px] font-medium text-brand-ink group-hover:underline">{cta ?? "View"} →</div>}
+    </>
   );
+  return onClick
+    ? <button onClick={onClick} className="group rounded-lg border border-border bg-bg p-5 text-left transition-colors hover:border-border-strong hover:bg-bg-subtle focus-visible:outline-2">{body}</button>
+    : <div className="rounded-lg border border-border bg-bg p-5">{body}</div>;
 }
 
 /* ---------- Tooltip ---------- */

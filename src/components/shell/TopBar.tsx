@@ -2,9 +2,10 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Bell, Building2, Check, ChevronDown, LayoutGrid, LogOut, Presentation, Search, TriangleAlert } from "lucide-react";
 import { Logo, Popover, MenuItem, MenuLabel, MenuDivider, Avatar, Badge, Switch } from "../ui";
-import { useApp } from "../../context/AppContext";
-import { personas, workspaces, type PersonaId, type WorkspaceId } from "../../data/personas";
+import { roleBlurb, roleIds, roleLabel, useApp } from "../../context/AppContext";
+import { customerWorkspaces, personas, workspaces } from "../../data/personas";
 import { navItems } from "./Sidebar";
+import { useQualify } from "../../context/QualifyContext";
 
 function useMenu() {
   const [open, setOpen] = useState(false);
@@ -13,8 +14,13 @@ function useMenu() {
 
 const triggerCls = "inline-flex h-8 items-center gap-1.5 rounded-md border border-transparent px-2 text-[13px] text-text-2 hover:bg-bg-muted hover:border-border";
 
+/** Where each role starts: the screen that answers their first question. */
+const HOME_FOR: Record<string, string> = { policyOwner: "/todo", modelRisk: "/reviews", auditor: "/evidence" };
+
 export function TopBar() {
-  const { persona, setPersona, workspace, setWorkspace, presenter, setPresenter } = useApp();
+  const { persona, setPersona, workspace, setWorkspace, presenter, setPresenter, scenario: sc } = useApp();
+  const alerts = sc.detected.filter((d) => d.status === "Action needed");
+  const { agentId } = useQualify();
   const nav = useNavigate();
   const product = useMenu(), ws = useMenu(), bell = useMenu(), user = useMenu();
   const searchRef = useRef<HTMLInputElement>(null);
@@ -42,13 +48,10 @@ export function TopBar() {
         <Popover open={product.open} onClose={product.close}>
           <MenuLabel>Products</MenuLabel>
           <MenuItem active onClick={product.close} hint={<Check className="size-4" />}>
-            <div>Qualify</div><div className="text-[12px] font-normal text-text-3">Before every change and on a schedule</div>
+            <div>Verilo Qualify</div><div className="text-[12px] font-normal text-text-3">Tests on sample or your own past cases, on a schedule and before every change</div>
           </MenuItem>
           <MenuItem disabled hint={<Badge>Coming next</Badge>}>
-            <div>Real-World</div><div className="text-[12px] text-text-3">Back-tests on your past claims</div>
-          </MenuItem>
-          <MenuItem disabled hint={<Badge>Coming next</Badge>}>
-            <div>Live</div><div className="text-[12px] text-text-3">Known-answer cases in production</div>
+            <div>Verilo Live</div><div className="text-[12px] text-text-3">Checks real decisions and end results in production</div>
           </MenuItem>
         </Popover>
       </div>
@@ -60,18 +63,24 @@ export function TopBar() {
         <button className={triggerCls} onClick={ws.toggle} aria-haspopup="menu" aria-expanded={ws.open}>
           <Building2 className="size-4 text-text-3" aria-hidden /><span className="text-text">{workspace.name}</span><ChevronDown className="size-3.5 text-text-3" aria-hidden />
         </button>
-        <Popover open={ws.open} onClose={ws.close} className="min-w-[280px]">
-          <MenuLabel>Workspaces</MenuLabel>
-          {(Object.keys(workspaces) as WorkspaceId[]).map((id) => (
+        <Popover open={ws.open} onClose={ws.close} className="min-w-[320px]">
+          <MenuLabel>Example customers · one walkthrough per use case</MenuLabel>
+          {customerWorkspaces.map((id) => (
             <MenuItem key={id} active={workspace.id === id} onClick={() => { setWorkspace(id); ws.close(); nav("/"); }}
               hint={workspace.id === id ? <Check className="size-4" /> : undefined}>
-              <div>{workspaces[id].name}</div><div className="text-[12px] font-normal text-text-3">{workspaces[id].kind}</div>
+              <div>{workspaces[id].name}</div><div className="text-[12px] font-normal text-text-3">{workspaces[id].useCase} · {workspaces[id].kind}</div>
             </MenuItem>
           ))}
+          <MenuDivider />
+          <MenuLabel>AI agent vendor</MenuLabel>
+          <MenuItem active={workspace.id === "cobaltline"} onClick={() => { setWorkspace("cobaltline"); ws.close(); nav("/integrations"); }}
+            hint={workspace.id === "cobaltline" ? <Check className="size-4" /> : undefined}>
+            <div>{workspaces.cobaltline.name}</div><div className="text-[12px] font-normal text-text-3">{workspaces.cobaltline.useCase}</div>
+          </MenuItem>
         </Popover>
       </div>
 
-      <Badge tone="info" className="ml-1">Sandbox</Badge>
+      {agentId === "sandbox" && <Badge tone="info" className="ml-1">Sandbox agent</Badge>}
 
       <div className="flex-1" />
 
@@ -79,7 +88,7 @@ export function TopBar() {
       <div className="relative w-[300px]">
         <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-text-3" aria-hidden />
         <input ref={searchRef} value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => { if (e.key === "Escape") { setQ(""); e.currentTarget.blur(); } if (e.key === "Enter" && results[0]) { nav(results[0].to); setQ(""); } }}
-          placeholder="Search agents, runs, evidence" aria-label="Search"
+          placeholder="Search pages" aria-label="Search"
           className="h-8 w-full rounded-md border border-border-strong bg-bg pl-8 pr-12 text-[13px] text-text placeholder:text-text-4" />
         <kbd className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 rounded border border-border bg-bg-subtle px-1.5 font-mono text-[11px] text-text-3">⌘K</kbd>
         {results.length > 0 && (
@@ -95,21 +104,24 @@ export function TopBar() {
 
       {/* Notifications */}
       <div className="relative">
-        <button onClick={bell.toggle} aria-label="Notifications, 1 unread" aria-haspopup="menu" aria-expanded={bell.open} className="relative rounded-md p-2 text-text-2 hover:bg-bg-muted">
+        <button onClick={bell.toggle} aria-label={`Notifications, ${alerts.length} unread`} aria-haspopup="menu" aria-expanded={bell.open} className="relative rounded-md p-2 text-text-2 hover:bg-bg-muted">
           <Bell className="size-[18px]" aria-hidden />
-          <span className="absolute right-1.5 top-1.5 size-2 rounded-full bg-warning ring-2 ring-bg" />
+          {alerts.length > 0 && <span className="absolute right-1.5 top-1.5 size-2 rounded-full bg-warning ring-2 ring-bg" />}
         </button>
         <Popover open={bell.open} onClose={bell.close} align="right" className="w-[360px]">
-          <MenuLabel>Notifications</MenuLabel>
-          <MenuItem onClick={() => { bell.close(); nav("/qualify/connect"); }}>
-            <div className="flex gap-2.5">
-              <TriangleAlert className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden />
-              <div>
-                <div className="font-medium text-text">Model change detected</div>
-                <div className="text-[12px] text-text-3">ClaimDesk Agent moves from Model 4.1 to Model 5.0. Model 4.1 retires 15 Feb 2027.</div>
+          <MenuLabel>Detected changes</MenuLabel>
+          {alerts.length === 0 && <div className="px-3 py-2 text-[13px] text-text-3">Nothing needs you right now.</div>}
+          {alerts.map((d) => (
+            <MenuItem key={d.id} onClick={() => { bell.close(); nav("/todo"); }}>
+              <div className="flex gap-2.5">
+                <TriangleAlert className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden />
+                <div>
+                  <div className="font-medium text-text">{d.what}</div>
+                  <div className="text-[12px] text-text-3">{d.agent} · {d.detected}</div>
+                </div>
               </div>
-            </div>
-          </MenuItem>
+            </MenuItem>
+          ))}
         </Popover>
       </div>
 
@@ -124,18 +136,23 @@ export function TopBar() {
           <ChevronDown className="size-3.5 text-text-3" aria-hidden />
         </button>
         <Popover open={user.open} onClose={user.close} align="right" className="w-[300px]">
-          <MenuLabel>Demo persona</MenuLabel>
-          {(Object.keys(personas) as PersonaId[]).map((id) => (
-            <MenuItem key={id} active={persona.id === id} onClick={() => { setPersona(id); user.close(); }}
+          <MenuLabel>Demo persona · {workspace.id === "cobaltline" ? workspaces.tallowood.name : workspace.name}</MenuLabel>
+          {roleIds.map((id) => (
+            <MenuItem key={id} active={persona.id === id} onClick={() => { setPersona(id); user.close(); nav(HOME_FOR[id]); }}
               hint={persona.id === id ? <Check className="size-4" /> : undefined}>
-              <div>{personas[id].role}</div>
-              <div className="text-[12px] font-normal text-text-3">{personas[id].blurb}</div>
+              <div>{roleLabel(id, workspace.id === "cobaltline" ? "tallowood" : workspace.id)}</div>
+              <div className="text-[12px] font-normal text-text-3">{roleBlurb(id)}</div>
             </MenuItem>
           ))}
+          <MenuItem active={persona.id === "vendorAdmin"} onClick={() => { setPersona("vendorAdmin"); user.close(); nav("/integrations"); }}
+            hint={persona.id === "vendorAdmin" ? <Check className="size-4" /> : undefined}>
+            <div>{personas.vendorAdmin.role}</div>
+            <div className="text-[12px] font-normal text-text-3">{personas.vendorAdmin.blurb}</div>
+          </MenuItem>
           <MenuDivider />
           <div className="flex items-center justify-between px-3 py-2">
-            <span className="inline-flex items-center gap-2 text-[13px] text-text-2"><Presentation className="size-4 text-text-3" aria-hidden />Presenter mode</span>
-            <Switch checked={presenter} onChange={setPresenter} label={<span className="sr-only">Presenter mode</span>} />
+            <span className="inline-flex items-center gap-2 text-[13px] text-text-2"><Presentation className="size-4 text-text-3" aria-hidden />Demo mode</span>
+            <Switch checked={presenter} onChange={setPresenter} label={<span className="sr-only">Demo mode</span>} />
           </div>
           <MenuDivider />
           <MenuItem disabled hint={<LogOut className="size-4" />}>Sign out</MenuItem>
